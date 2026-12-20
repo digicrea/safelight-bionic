@@ -1,35 +1,89 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Initial installer for the SafeLight Bionic Python Bridge.
-# Installs into a stable per-user directory. It does not alter the
-# development checkout or the SafeLight extension.
-
 APP_NAME="safelight-bionic"
 INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/${APP_NAME}/bridge"
+RELEASES_DIR="$INSTALL_DIR/releases"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+VERSION="$(cat "$SCRIPT_DIR/VERSION")"
+SERVICE_NAME="safelight-bionic-bridge.service"
+UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+UNIT_FILE="$UNIT_DIR/$SERVICE_NAME"
 
-if [[ ! -f "$SCRIPT_DIR/bridge-v0.1.py" || ! -f "$SCRIPT_DIR/mcp-bridge-v0.1.py" ]]; then
-  echo "Bridge source files are missing from this package." >&2
+if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]; then
+  echo "Invalid Bridge version: $VERSION" >&2
   exit 1
 fi
 
-mkdir -p "$INSTALL_DIR"
-install -m 0644 "$SCRIPT_DIR/bridge-v0.1.py" "$INSTALL_DIR/bridge-v0.1.py"
-install -m 0644 "$SCRIPT_DIR/mcp-bridge-v0.1.py" "$INSTALL_DIR/mcp-bridge-v0.1.py"
-install -m 0644 "$SCRIPT_DIR/requirements.txt" "$INSTALL_DIR/requirements.txt"
-install -m 0644 "$SCRIPT_DIR/VERSION" "$INSTALL_DIR/VERSION"
+for file in bridge-v0.1.py mcp-bridge-v0.1.py requirements.txt; do
+  [[ -f "$SCRIPT_DIR/$file" ]] || {
+    echo "Bridge package is incomplete: missing $file" >&2
+    exit 1
+  }
+done
+
+command -v systemctl >/dev/null 2>&1 || {
+  echo "systemctl is required for the automatic Bridge service." >&2
+  exit 1
+}
+
+mkdir -p "$RELEASES_DIR" "$UNIT_DIR"
 
 if [[ ! -x "$INSTALL_DIR/.venv/bin/python" ]]; then
   python3 -m venv "$INSTALL_DIR/.venv"
 fi
 
-"$INSTALL_DIR/.venv/bin/python" -m pip install --disable-pip-version-check -r "$INSTALL_DIR/requirements.txt"
+"$INSTALL_DIR/.venv/bin/python" -m pip install --disable-pip-version-check \
+  -r "$SCRIPT_DIR/requirements.txt"
 
-echo "SafeLight Bionic Bridge installed."
-echo "Install directory: $INSTALL_DIR"
+STAGE_DIR="$(mktemp -d "$RELEASES_DIR/.stage.XXXXXX")"
+cleanup() { rm -rf "$STAGE_DIR"; }
+trap cleanup EXIT
+
+install -m 0644 "$SCRIPT_DIR/bridge-v0.1.py" "$STAGE_DIR/bridge-v0.1.py"
+install -m 0644 "$SCRIPT_DIR/mcp-bridge-v0.1.py" "$STAGE_DIR/mcp-bridge-v0.1.py"
+install -m 0644 "$SCRIPT_DIR/requirements.txt" "$STAGE_DIR/requirements.txt"
+install -m 0644 "$SCRIPT_DIR/VERSION" "$STAGE_DIR/VERSION"
+install -m 0644 "$SCRIPT_DIR/README.md" "$STAGE_DIR/README.md"
+
+"$INSTALL_DIR/.venv/bin/python" -m py_compile \
+  "$STAGE_DIR/bridge-v0.1.py" "$STAGE_DIR/mcp-bridge-v0.1.py"
+
+TARGET_DIR="$RELEASES_DIR/$VERSION"
+if [[ -e "$TARGET_DIR" ]]; then
+  echo "Bridge version $VERSION is already installed. Use update.sh for updates." >&2
+  exit 1
+fi
+mv "$STAGE_DIR" "$TARGET_DIR"
+trap - EXIT
+
+ln -s "releases/$VERSION" "$INSTALL_DIR/current.new"
+mv -Tf "$INSTALL_DIR/current.new" "$INSTALL_DIR/current"
+
+cat > "$UNIT_FILE" <<EOF
+[Unit]
+Description=SafeLight Bionic local HTTP Bridge
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=$INSTALL_DIR/.venv/bin/python $INSTALL_DIR/current/bridge-v0.1.py
+Restart=on-failure
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
+EOF
+
+systemctl --user daemon-reload
+systemctl --user enable --now "$SERVICE_NAME"
+
+echo "SafeLight Bionic Bridge $VERSION installed."
+echo "HTTP service: $SERVICE_NAME"
 echo "MCP Python: $INSTALL_DIR/.venv/bin/python"
-echo "MCP server: $INSTALL_DIR/mcp-bridge-v0.1.py"
+echo "MCP server: $INSTALL_DIR/current/mcp-bridge-v0.1.py"
 echo
-echo "Update your Bionic MCP server command to use these two paths."
-echo "The existing development installation has not been changed."
+echo "Update Bionic's MCP server paths once to the two paths above."
+echo "The HTTP Bridge now starts automatically when you sign in."
