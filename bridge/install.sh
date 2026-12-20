@@ -5,8 +5,13 @@ APP_NAME="safelight-bionic"
 INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/${APP_NAME}/bridge"
 RELEASES_DIR="$INSTALL_DIR/releases"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+[[ -f "$SCRIPT_DIR/VERSION" ]] || {
+  echo "Bridge package is incomplete: missing VERSION" >&2
+  exit 1
+}
 VERSION="$(cat "$SCRIPT_DIR/VERSION")"
 SERVICE_NAME="safelight-bionic-bridge.service"
+BRIDGE_PORT="${SAFELIGHT_BIONIC_BRIDGE_PORT:-8766}"
 UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 UNIT_FILE="$UNIT_DIR/$SERVICE_NAME"
 
@@ -29,11 +34,15 @@ command -v systemctl >/dev/null 2>&1 || {
 
 mkdir -p "$RELEASES_DIR" "$UNIT_DIR"
 
-# Port 8766 is shared with the development Bridge. Refuse to start
-# a second server while the current development instance is still running.
-python3 -c 'import socket,sys; s=socket.socket(); s.settimeout(0.25); rc=s.connect_ex(("127.0.0.1",8766)); s.close(); sys.exit(1 if rc == 0 else 0)' || {
-  echo "Port 127.0.0.1:8766 is already in use." >&2
-  echo "Stop the current development Bridge before running this installer." >&2
+# Keep the server on loopback; a separate port may be used for testing.
+if [[ ! "$BRIDGE_PORT" =~ ^[0-9]+$ ]] || (( BRIDGE_PORT < 1 || BRIDGE_PORT > 65535 )); then
+  echo "Invalid Bridge port: $BRIDGE_PORT" >&2
+  exit 1
+fi
+
+python3 -c 'import socket,sys; p=int(sys.argv[1]); s=socket.socket(); s.settimeout(0.25); rc=s.connect_ex(("127.0.0.1",p)); s.close(); sys.exit(1 if rc == 0 else 0)' "$BRIDGE_PORT" || {
+  echo "Port 127.0.0.1:$BRIDGE_PORT is already in use." >&2
+  echo "Stop the Bridge using this port before running this installer." >&2
   exit 1
 }
 
@@ -79,6 +88,7 @@ ExecStart=$INSTALL_DIR/.venv/bin/python $INSTALL_DIR/current/bridge-v0.1.py
 Restart=on-failure
 RestartSec=3
 Environment=PYTHONUNBUFFERED=1
+Environment=SAFELIGHT_BIONIC_BRIDGE_PORT=$BRIDGE_PORT
 NoNewPrivileges=true
 
 [Install]
