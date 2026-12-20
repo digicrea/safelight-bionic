@@ -35,6 +35,10 @@ The installer creates a separate installation at:
 ${XDG_DATA_HOME:-~/.local/share}/safelight-bionic/bridge/
 ```
 
+Before running it, stop the existing development Bridge on
+`127.0.0.1:8766`. The installer checks that this port is free and refuses to
+continue while another Bridge is listening.
+
 It creates a virtual environment, installs the pinned dependencies and
 registers a systemd user service. The HTTP Bridge starts automatically
 when you sign in. Its output is available through:
