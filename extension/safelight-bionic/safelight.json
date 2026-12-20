@@ -1,0 +1,11 @@
+{
+  "id": "com.marcrphoto.safelight-bionic",
+  "name": "SafeLight Bionic",
+  "version": "0.1.0",
+  "description": "Local Bionic AI assistant integration for SafeLight.",
+  "main": "index.js",
+  "minAppVersion": "3.2.12",
+  "permissions": {
+    "userOrigins": true
+  }
+}

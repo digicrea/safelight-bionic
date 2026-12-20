@@ -1,0 +1,22 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+
+# Runtime
+*.log
+*.pid
+
+# Backups and temporary files
+*.bak
+*.bak-*
+*.pre-*
+*.new
+
+# Build and development dependencies
+node_modules/
+.cache/
+
+# Editor and OS files
+.DS_Store
+*~
