@@ -1,0 +1,2 @@
+# Pinned runtime dependency for SafeLight Bionic Bridge.
+mcp==2.4.0
