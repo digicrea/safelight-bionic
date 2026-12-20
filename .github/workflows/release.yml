@@ -22,14 +22,9 @@ jobs:
           VERSION="${TAG#v}"
           MANIFEST_VERSION="$(node -p "require('./safelight.json').version")"
           EXTENSION_VERSION="$(node -p "require('./extension/safelight-bionic/safelight.json').version")"
-          EXTENSION_VERSION="$(node -p "require('./extension/safelight-bionic/safelight.json').version")"
           BRIDGE_VERSION="$(cat bridge/VERSION)"
           if [ "$VERSION" != "$MANIFEST_VERSION" ]; then
             echo "Tag $VERSION does not match root safelight.json ($MANIFEST_VERSION)"
-            exit 1
-          fi
-          if [ "$VERSION" != "$EXTENSION_VERSION" ]; then
-            echo "Tag $VERSION does not match extension manifest ($EXTENSION_VERSION)"
             exit 1
           fi
           if [ "$VERSION" != "$EXTENSION_VERSION" ]; then
