@@ -1,56 +1,80 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Safe updater for an already installed Bridge package.
-# The active development checkout is never modified by this script.
-
 APP_NAME="safelight-bionic"
 INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/${APP_NAME}/bridge"
+RELEASES_DIR="$INSTALL_DIR/releases"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+VERSION="$(cat "$SCRIPT_DIR/VERSION")"
+SERVICE_NAME="safelight-bionic-bridge.service"
 
-for file in bridge-v0.1.py mcp-bridge-v0.1.py requirements.txt VERSION; do
-  if [[ ! -f "$SCRIPT_DIR/$file" ]]; then
-    echo "Update package is incomplete: missing $file" >&2
-    exit 1
-  fi
-done
-
-if [[ ! -d "$INSTALL_DIR/.venv" ]]; then
-  echo "No installed Bridge environment found. Run install.sh first." >&2
+if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]; then
+  echo "Invalid Bridge version: $VERSION" >&2
   exit 1
 fi
 
-CURRENT_VERSION="$(cat "$INSTALL_DIR/VERSION" 2>/dev/null || echo unknown)"
-NEW_VERSION="$(cat "$SCRIPT_DIR/VERSION")"
+for file in bridge-v0.1.py mcp-bridge-v0.1.py requirements.txt; do
+  [[ -f "$SCRIPT_DIR/$file" ]] || {
+    echo "Update package is incomplete: missing $file" >&2
+    exit 1
+  }
+done
 
-if [[ "$CURRENT_VERSION" == "$NEW_VERSION" ]]; then
-  echo "Bridge is already at version $NEW_VERSION."
+[[ -x "$INSTALL_DIR/.venv/bin/python" && -L "$INSTALL_DIR/current" ]] || {
+  echo "No packaged Bridge installation found. Run install.sh first." >&2
+  exit 1
+}
+
+CURRENT_VERSION="$(cat "$INSTALL_DIR/current/VERSION")"
+if [[ "$CURRENT_VERSION" == "$VERSION" ]]; then
+  echo "Bridge is already at version $VERSION."
   exit 0
 fi
 
-echo "Updating SafeLight Bionic Bridge: $CURRENT_VERSION -> $NEW_VERSION"
-echo "Stop the Bionic MCP server and the HTTP Bridge before updating."
-read -r -p "Continue? [y/N] " answer
+echo "SafeLight Bionic Bridge update: $CURRENT_VERSION -> $VERSION"
+read -r -p "Stop the Bridge, install this version and restart it? [y/N] " answer
 case "$answer" in
   y|Y|yes|YES) ;;
   *) echo "Update cancelled."; exit 0 ;;
 esac
 
-TMP_DIR="$(mktemp -d)"
-trap 'rm -rf "$TMP_DIR"' EXIT
+mkdir -p "$RELEASES_DIR"
+STAGE_DIR="$(mktemp -d "$RELEASES_DIR/.stage.XXXXXX")"
+STOPPED=0
+cleanup() {
+  rm -rf "$STAGE_DIR"
+  if [[ "$STOPPED" -eq 1 ]]; then
+    systemctl --user start "$SERVICE_NAME" || true
+  fi
+}
+trap cleanup EXIT
 
-cp "$SCRIPT_DIR/bridge-v0.1.py" "$SCRIPT_DIR/mcp-bridge-v0.1.py" \
-   "$SCRIPT_DIR/requirements.txt" "$SCRIPT_DIR/VERSION" "$TMP_DIR/"
+install -m 0644 "$SCRIPT_DIR/bridge-v0.1.py" "$STAGE_DIR/bridge-v0.1.py"
+install -m 0644 "$SCRIPT_DIR/mcp-bridge-v0.1.py" "$STAGE_DIR/mcp-bridge-v0.1.py"
+install -m 0644 "$SCRIPT_DIR/requirements.txt" "$STAGE_DIR/requirements.txt"
+install -m 0644 "$SCRIPT_DIR/VERSION" "$STAGE_DIR/VERSION"
+install -m 0644 "$SCRIPT_DIR/README.md" "$STAGE_DIR/README.md"
 
 "$INSTALL_DIR/.venv/bin/python" -m pip install --disable-pip-version-check \
-  -r "$TMP_DIR/requirements.txt"
-
-install -m 0644 "$TMP_DIR/bridge-v0.1.py" "$INSTALL_DIR/bridge-v0.1.py"
-install -m 0644 "$TMP_DIR/mcp-bridge-v0.1.py" "$INSTALL_DIR/mcp-bridge-v0.1.py"
-install -m 0644 "$TMP_DIR/requirements.txt" "$INSTALL_DIR/requirements.txt"
-install -m 0644 "$TMP_DIR/VERSION" "$INSTALL_DIR/VERSION"
-
+  -r "$STAGE_DIR/requirements.txt"
 "$INSTALL_DIR/.venv/bin/python" -m py_compile \
-  "$INSTALL_DIR/bridge-v0.1.py" "$INSTALL_DIR/mcp-bridge-v0.1.py"
+  "$STAGE_DIR/bridge-v0.1.py" "$STAGE_DIR/mcp-bridge-v0.1.py"
 
-echo "Bridge updated to $NEW_VERSION."
+TARGET_DIR="$RELEASES_DIR/$VERSION"
+if [[ -e "$TARGET_DIR" ]]; then
+  echo "Target version directory already exists: $TARGET_DIR" >&2
+  exit 1
+fi
+
+systemctl --user stop "$SERVICE_NAME"
+STOPPED=1
+
+mv "$STAGE_DIR" "$TARGET_DIR"
+ln -s "releases/$VERSION" "$INSTALL_DIR/current.new"
+mv -Tf "$INSTALL_DIR/current.new" "$INSTALL_DIR/current"
+
+systemctl --user start "$SERVICE_NAME"
+STOPPED=0
+
+echo "Bridge updated to $VERSION."
+systemctl --user --no-pager --full status "$SERVICE_NAME" || true
