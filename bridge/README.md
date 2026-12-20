@@ -5,7 +5,7 @@ to the SafeLight extension's local HTTP listener.
 
 ## Runtime
 
-- Python 3.11 or newer
+- Python 3.14.4 (development test environment)
 - MCP Python SDK 2.4.0 (pinned in `requirements.txt`)
 - SafeLight extension installed and its Bridge Listener running
 
@@ -17,6 +17,43 @@ to the SafeLight extension's local HTTP listener.
 
 The bridge accepts only the commands implemented in the matching SafeLight
 extension version. Keep extension and bridge releases in sync.
+
+## Install
+
+1. Download `safelight-bionic-bridge.zip` from the matching GitHub Release.
+2. Extract the archive.
+3. Open a terminal in the extracted `bridge-package` directory.
+4. Run:
+
+   ```bash
+   bash install.sh
+   ```
+
+The installer creates a separate installation at:
+
+```
+~/.local/share/safelight-bionic/bridge/
+```
+
+It creates a virtual environment and installs the pinned dependencies.
+It does not modify the development checkout or the currently running Bridge.
+The installer prints the Python interpreter and MCP server paths to use
+when configuring Bionic. That MCP configuration needs to be changed only
+once when moving from the development setup to the packaged installation.
+
+## Update
+
+1. Stop the Bionic MCP server and the HTTP Bridge.
+2. Download and extract the newer `safelight-bionic-bridge.zip`.
+3. Open a terminal in the extracted `bridge-package` directory.
+4. Run:
+
+   ```bash
+   bash update.sh
+   ```
+
+The updater checks the package, asks for confirmation, updates dependencies,
+validates Python syntax and preserves the stable installation paths.
 
 ## Development
 
@@ -38,9 +75,8 @@ Configure Bionic to launch `mcp-bridge-v0.1.py` using the Python interpreter
 from the same virtual environment. The MCP server uses stdio; do not redirect
 its standard output to a log file.
 
-## Installation and updates
+## Status
 
-A user-facing installer/updater will be supplied as a separate Bridge package.
-It must preserve the stable installation path used by Bionic's MCP configuration,
-stop/restart the HTTP Bridge safely, and verify the installed version before
-replacing the active files. Do not copy development files over a running Bridge.
+The installer and updater are packaging scaffolding for the next tested
+release. They must be tested on a separate installation before replacing
+the current working development setup.
