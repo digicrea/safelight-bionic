@@ -29,6 +29,14 @@ command -v systemctl >/dev/null 2>&1 || {
 
 mkdir -p "$RELEASES_DIR" "$UNIT_DIR"
 
+# Port 8766 is shared with the development Bridge. Refuse to start
+# a second server while the current development instance is still running.
+python3 -c 'import socket,sys; s=socket.socket(); s.settimeout(0.25); rc=s.connect_ex(("127.0.0.1",8766)); s.close(); sys.exit(1 if rc == 0 else 0)' || {
+  echo "Port 127.0.0.1:8766 is already in use." >&2
+  echo "Stop the current development Bridge before running this installer." >&2
+  exit 1
+}
+
 if [[ ! -x "$INSTALL_DIR/.venv/bin/python" ]]; then
   python3 -m venv "$INSTALL_DIR/.venv"
 fi
