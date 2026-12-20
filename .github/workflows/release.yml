@@ -22,9 +22,14 @@ jobs:
           VERSION="${TAG#v}"
           MANIFEST_VERSION="$(node -p "require('./safelight.json').version")"
           EXTENSION_VERSION="$(node -p "require('./extension/safelight-bionic/safelight.json').version")"
+          EXTENSION_VERSION="$(node -p "require('./extension/safelight-bionic/safelight.json').version")"
           BRIDGE_VERSION="$(cat bridge/VERSION)"
           if [ "$VERSION" != "$MANIFEST_VERSION" ]; then
             echo "Tag $VERSION does not match root safelight.json ($MANIFEST_VERSION)"
+            exit 1
+          fi
+          if [ "$VERSION" != "$EXTENSION_VERSION" ]; then
+            echo "Tag $VERSION does not match extension manifest ($EXTENSION_VERSION)"
             exit 1
           fi
           if [ "$VERSION" != "$EXTENSION_VERSION" ]; then
@@ -39,8 +44,10 @@ jobs:
       - name: Build SafeLight extension ZIP
         run: |
           mkdir -p release
-          cd extension/safelight-bionic
-          zip -r "../../release/safelight-bionic-extension.zip" safelight.json index.js
+          mkdir -p release/extension-package
+          cp extension/safelight-bionic/safelight.json extension/safelight-bionic/index.js release/extension-package/
+          cd release/extension-package
+          zip -r ../safelight-bionic-extension.zip safelight.json index.js
           cd ../..
 
       - name: Build Python Bridge ZIP
