@@ -178,18 +178,27 @@ De Bridge moet:
 
 ## 11. Huidige status
 
-Bewezen:
-- SafeLight bereikt de bestaande HTTP-testserver.
-- Bionic start de MCP-testserver via stdio.
-- Bionic ontdekt en voert bridge_ping uit.
-- MCP Python SDK 2.4.0 werkt in de virtuele omgeving.
+Bewezen in de ontwikkelomgeving:
+- LM Studio Bionic start de MCP-server via stdio.
+- De MCP-server bereikt de lokale Python HTTP Bridge.
+- De SafeLight Extension pollt de Bridge en voert toegestane opdrachten uit.
+- Resultaten keren via de Bridge terug naar Bionic.
+- `safelight.ping` werkt end-to-end.
+- `safelight.preview_auto_tone` levert een tijdelijk previewplan.
+- `safelight.apply_auto_tone` past een geldig plan toe via SafeLight's
+  niet-destructieve ontwikkel-API.
+- MCP Python SDK 2.4.0 werkt in de huidige virtuele omgeving.
 
-Nog te bouwen:
-- HTTP-opdrachtwachtrij.
-- MCP-naar-Bridge communicatie.
-- Extension polling.
-- Resultaatverwerking.
-- Volledige end-to-end communicatie.
+Nog niet afgerond:
+- Natuurlijke-taalbewerkingsopdrachten buiten Auto Tone.
+- Een gebruiksvriendelijke configuratie-interface voor Bionic.
+- Een geteste installer en updater voor de Bridge.
+- Een gepubliceerde, getest releasepakket voor SafeLight Extension Manager.
 
-**Milestone 2B:** de eerste succesvolle opdracht van
-Bionic via de Bridge naar SafeLight en terug.
+De huidige actieve integratie is een ontwikkelinstallatie. De installer,
+systemd-gebruikersdienst en releaseworkflow zijn voorbereidend werk en
+moeten afzonderlijk worden getest voordat ze als stabiele distributie
+worden aangeboden.
+
+**Milestone 2B:** end-to-end communicatie en Auto Tone-preview/toepassen
+zijn bewezen. Distributie en uitbreiding van de opdrachten volgen daarna.
