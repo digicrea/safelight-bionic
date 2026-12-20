@@ -3,6 +3,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 import json
 import logging
+import os
 import re
 import threading
 import time
@@ -10,7 +11,9 @@ import uuid
 
 
 HOST = "127.0.0.1"
-PORT = 8766
+PORT = int(os.environ.get("SAFELIGHT_BIONIC_BRIDGE_PORT", "8766"))
+if not 1 <= PORT <= 65535:
+    raise ValueError("SAFELIGHT_BIONIC_BRIDGE_PORT must be between 1 and 65535.")
 VERSION = "0.1.0"
 PROTOCOL = "0.1"
 MAX_BODY = 64 * 1024
@@ -303,52 +306,6 @@ class BridgeHandler(BaseHTTPRequestHandler):
             "request_id": request_id,
             "command": command,
             "payload": payload,
-            "timeout_ms": timeout
-        }
-
-        if data.get("protocol_version") != PROTOCOL:
-            raise RequestProblem(
-                400, "INVALID_PROTOCOL",
-                "Unsupported protocol version."
-            )
-
-        try:
-            request_id = str(uuid.UUID(data.get("request_id", "")))
-        except (ValueError, TypeError, AttributeError):
-            raise RequestProblem(
-                400, "INVALID_ID",
-                "A valid UUID is required."
-            )
-
-        if data.get("command") != "safelight.ping":
-            raise RequestProblem(
-                422, "UNKNOWN_COMMAND",
-                "Only safelight.ping is allowed."
-            )
-
-        if data.get("payload") != {}:
-            raise RequestProblem(
-                400, "INVALID_PAYLOAD",
-                "safelight.ping requires an empty payload."
-            )
-
-        timeout = data.get("timeout_ms")
-
-        if (
-            isinstance(timeout, bool)
-            or not isinstance(timeout, int)
-            or not 1000 <= timeout <= 30000
-        ):
-            raise RequestProblem(
-                400, "INVALID_TIMEOUT",
-                "Timeout must be between 1000 and 30000 ms."
-            )
-
-        return {
-            "protocol_version": PROTOCOL,
-            "request_id": request_id,
-            "command": "safelight.ping",
-            "payload": {},
             "timeout_ms": timeout
         }
 
