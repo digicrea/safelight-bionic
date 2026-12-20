@@ -8,9 +8,13 @@
 Een gestandaardiseerde communicatieverbinding tussen Bionic en de
 SafeLight Extension realiseren via de Python Bridge.
 
-Eerste testopdracht: `safelight.ping`.
+Ondersteunde opdrachten in versie 0.1.0:
+- `safelight.ping`
+- `safelight.preview_auto_tone`
+- `safelight.apply_auto_tone`
 
-Geen fotobestanden, RAW-bewerking of andere fotografieopdrachten.
+De Bridge geeft uitsluitend opdrachten door aan de SafeLight Extension.
+Fotobestanden worden niet via de Bridge verstuurd.
 
 ## 2. Architectuur
 
@@ -108,33 +112,43 @@ Bij een fout:
   }
 }
 
-## 7. Eerste toegestane opdracht
+## 7. Toegestane opdrachten
 
-`safelight.ping`
+### `safelight.ping`
+Payload: `{}`
+Doel: verbinding met de SafeLight Extension controleren.
+Verwacht resultaat: `{"component":"safelight-extension","status":"online"}`
 
-Doel:
-Controleren of de SafeLight Extension opdrachten kan ontvangen
-en antwoorden kan terugsturen.
+### `safelight.preview_auto_tone`
+Payload: `{}`
+Doel: SafeLight Auto Tone berekenen voor de geselecteerde foto's.
+De extensie maakt een tijdelijk previewplan; er worden geen bewerkingen toegepast.
+Een plan is vijf minuten geldig en bevat een UUID.
 
-Payload: leeg.
+Beperkingen:
+- Selectie moet minimaal één en maximaal tien foto's bevatten.
+- De selectie en bewerkingsstatus mogen tijdens de berekening niet wijzigen.
+- De preview bevat de voorgestelde waarden voor exposure, contrast, highlights,
+  shadows, whites en blacks.
 
-Verwacht resultaat:
+### `safelight.apply_auto_tone`
+Payload: `{"plan_id":"UUID"}`
+Doel: een eerder gegenereerd en nog geldig previewplan toepassen.
+De extensie controleert de UUID, de selectie en de bewerkingsstatus opnieuw.
+De aanpassingen worden als niet-destructieve SafeLight-ontwikkelinstellingen
+opgeslagen en kunnen via de SafeLight-bewerkingsgeschiedenis ongedaan worden gemaakt.
 
-{
-  "component": "safelight-extension",
-  "status": "online"
-}
 
 ## 8. Beveiliging en beperkingen
 
 - Bridge luistert uitsluitend op 127.0.0.1.
 - SafeLight gebruikt uitsluitend de officiële network API.
 - Alleen expliciet toegestane opdrachten worden uitgevoerd.
-- Eerste versie ondersteunt uitsluitend safelight.ping.
+- Versie 0.1.0 ondersteunt ping en Auto Tone-preview/toepassen.
 - Maximale berichtgrootte: 64 KiB.
 - Maximale wachtrij: 10 opdrachten.
 - Verzoeken hebben een begrensde timeout.
-- Geen toegang tot bestanden of fotobibliotheken.
+- De Bridge heeft geen directe toegang tot bestanden of fotobibliotheken.
 - Geen wachtwoorden, sleutels of fotogegevens in logs.
 - MCP-protocol via stdout; logging via stderr.
 
