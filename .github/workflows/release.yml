@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate release version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG#v}"
+          MANIFEST_VERSION="$(node -p "require('./safelight.json').version")"
+          BRIDGE_VERSION="$(cat bridge/VERSION)"
+          if [ "$VERSION" != "$MANIFEST_VERSION" ]; then
+            echo "Tag $VERSION does not match safelight.json ($MANIFEST_VERSION)"
+            exit 1
+          fi
+          if [ "$VERSION" != "$BRIDGE_VERSION" ]; then
+            echo "Tag $VERSION does not match bridge/VERSION ($BRIDGE_VERSION)"
+            exit 1
+          fi
+
+      - name: Build SafeLight extension ZIP
+        run: |
+          mkdir -p release
+          cd extension/safelight-bionic
+          zip -r "../../release/safelight-bionic-extension.zip" safelight.json index.js
+          cd ../..
+
+      - name: Build Python Bridge ZIP
+        run: |
+          mkdir -p release/bridge-package
+          cp bridge/bridge-v0.1.py bridge/mcp-bridge-v0.1.py bridge/requirements.txt bridge/VERSION bridge/README.md release/bridge-package/
+          cp bridge/install.sh bridge/update.sh release/bridge-package/
+          cd release
+          zip -r safelight-bionic-bridge.zip bridge-package
+          cd ..
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRE=""
+          case "$GITHUB_REF_NAME" in *-*) PRE="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" \
+            release/safelight-bionic-extension.zip \
+            release/safelight-bionic-bridge.zip \
+            --generate-notes --verify-tag $PRE
