@@ -15,14 +15,14 @@ to the SafeLight extension's local HTTP listener.
 - `mcp-bridge-v0.1.py`: MCP stdio server launched by Bionic
 - `requirements.txt`: pinned Python dependencies
 
-The bridge accepts only the commands implemented in the matching SafeLight
-extension version. Keep extension and bridge releases in sync.
+Keep extension and Bridge releases in sync. The Bridge accepts only the
+commands implemented by the matching SafeLight extension version.
 
-## Install
+## First installation
 
 1. Download `safelight-bionic-bridge.zip` from the matching GitHub Release.
 2. Extract the archive.
-3. Open a terminal in the extracted `bridge-package` directory.
+3. Open a terminal in the extracted `bridge-package` folder.
 4. Run:
 
    ```bash
@@ -32,28 +32,42 @@ extension version. Keep extension and bridge releases in sync.
 The installer creates a separate installation at:
 
 ```
-~/.local/share/safelight-bionic/bridge/
+${XDG_DATA_HOME:-~/.local/share}/safelight-bionic/bridge/
 ```
 
-It creates a virtual environment and installs the pinned dependencies.
-It does not modify the development checkout or the currently running Bridge.
-The installer prints the Python interpreter and MCP server paths to use
-when configuring Bionic. That MCP configuration needs to be changed only
-once when moving from the development setup to the packaged installation.
+It creates a virtual environment, installs the pinned dependencies and
+registers a systemd user service. The HTTP Bridge starts automatically
+when you sign in. Its output is available through:
 
-## Update
+```bash
+systemctl --user status safelight-bionic-bridge.service
+journalctl --user -u safelight-bionic-bridge.service
+```
 
-1. Stop the Bionic MCP server and the HTTP Bridge.
-2. Download and extract the newer `safelight-bionic-bridge.zip`.
-3. Open a terminal in the extracted `bridge-package` directory.
+The installer does not change the development checkout or Bionic's MCP
+configuration. It prints the Python interpreter and MCP server paths.
+Change Bionic's MCP configuration to those paths once:
+
+- Python: `.../bridge/.venv/bin/python`
+- MCP server: `.../bridge/current/mcp-bridge-v0.1.py`
+
+The SafeLight extension still needs its **Start Bridge Listener** control
+enabled in SafeLight after the application starts.
+
+## Updating
+
+1. Stop the Bionic MCP server in LM Studio Bionic.
+2. Download and extract the newer Bridge ZIP from the matching GitHub Release.
+3. Open a terminal in its `bridge-package` folder.
 4. Run:
 
    ```bash
    bash update.sh
    ```
 
-The updater checks the package, asks for confirmation, updates dependencies,
-validates Python syntax and preserves the stable installation paths.
+The updater validates the package and Python syntax before switching the
+active version. It stops and restarts the HTTP service and keeps the stable
+MCP paths unchanged. Previous version directories are retained for rollback.
 
 ## Development
 
@@ -77,6 +91,5 @@ its standard output to a log file.
 
 ## Status
 
-The installer and updater are packaging scaffolding for the next tested
-release. They must be tested on a separate installation before replacing
-the current working development setup.
+The installer and updater must be tested on a separate packaged installation
+before they replace the current working development setup.
