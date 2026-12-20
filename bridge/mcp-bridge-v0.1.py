@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import urllib.error
 import urllib.request
 import uuid
@@ -9,7 +10,10 @@ from urllib.parse import urlunsplit
 from mcp.server import MCPServer
 
 
-HOST = "127.0.0.1:8766"
+BRIDGE_PORT = int(os.environ.get("SAFELIGHT_BIONIC_BRIDGE_PORT", "8766"))
+if not 1 <= BRIDGE_PORT <= 65535:
+    raise ValueError("SAFELIGHT_BIONIC_BRIDGE_PORT must be between 1 and 65535.")
+HOST = f"127.0.0.1:{BRIDGE_PORT}"
 PROTOCOL = "0.1"
 
 mcp = MCPServer(
