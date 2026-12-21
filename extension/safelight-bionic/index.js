@@ -3,11 +3,10 @@ export function activate(api) {
   const { useState, useEffect } = api.react;
 
   const protocol = "http" + String.fromCharCode(58, 47, 47);
-  const testOrigin = protocol + "127.0.0.1:8765";
   const bridgeOrigin = protocol + "127.0.0.1:8766";
 
   const MAX_BATCH_PHOTOS = 10;
-  const PLAN_LIFETIME_MS = 5 * 60 * 1000;
+  const PLAN_LIFETIME_MS = 60 * 60 * 1000;
   const autoTonePlans = new Map();
 
   const TONE_KEYS = [
@@ -265,42 +264,49 @@ export function activate(api) {
   }
 
   function BionicPanel() {
-    const [status, setStatus] = useState("Not connected");
+    const [status, setStatus] = useState("Not checked");
     const [busy, setBusy] = useState(false);
     const [listening, setListening] = useState(false);
     const [listenerBusy, setListenerBusy] = useState(false);
     const [listenerStatus, setListenerStatus] = useState("Stopped");
 
-    async function testConnection() {
+    async function checkBridge() {
       setBusy(true);
-      setStatus("Requesting permission...");
+      setStatus("Checking local Bridge...");
 
       try {
-        const allowed = await api.network.requestAccess(testOrigin);
+        const allowed = await api.network.requestAccess(bridgeOrigin);
 
         if (!allowed) {
           setStatus("Permission not granted");
           return;
         }
 
-        if (!(await api.network.hasAccess(testOrigin))) {
+        if (!(await api.network.hasAccess(bridgeOrigin))) {
           setStatus("Permission not available");
           return;
         }
 
-        setStatus("Connecting...");
-
         const response = await api.network.fetch(
-          testOrigin + "/status"
+          bridgeOrigin + "/status"
         );
 
-        if (!response.ok) throw new Error("HTTP " + response.status);
+        if (!response.ok) {
+          throw new Error("HTTP " + response.status);
+        }
 
         const data = await response.json();
 
+        if (data.status !== "online") {
+          throw new Error("Bridge is not online");
+        }
+
+        const queue = Number.isInteger(data.queue_size)
+          ? data.queue_size
+          : "?";
+
         setStatus(
-          data.service + ": " + data.status +
-          " (v" + data.version + ")"
+          "Online (v" + data.version + ", queue " + queue + ")"
         );
       } catch (error) {
         setStatus("Connection failed: " + error.message);
@@ -513,10 +519,10 @@ export function activate(api) {
       h("div", null, "Extension loaded"),
 
       h("button", {
-        onClick: testConnection,
+        onClick: checkBridge,
         disabled: busy,
         style: { padding: "8px", cursor: "pointer" }
-      }, busy ? "Testing..." : "Connect / Test"),
+      }, busy ? "Checking..." : "Check Bridge"),
 
       h("div", {
         style: {
@@ -524,7 +530,7 @@ export function activate(api) {
           borderRadius: "6px",
           background: "var(--color-surface-2)"
         }
-      }, "Bionic Bridge: " + status),
+      }, "Bridge status: " + status),
 
       h("button", {
         onClick: toggleListener,
