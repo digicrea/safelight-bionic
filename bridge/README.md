@@ -1,6 +1,6 @@
 # SafeLight Bionic — Python Bridge
 
-The Python Bridge connects LM Studio Bionic, through an MCP stdio server, to the SafeLight extension's local HTTP command listener. The 0.2.0 development branch adds a command explicitly scoped to the SafeLight **BASIC** panel; it is not part of the published 0.1.0 alpha.
+The Python Bridge connects LM Studio Bionic, through an MCP stdio server, to the SafeLight extension's local HTTP command listener. Version 0.2.0 adds direct editing of SafeLight's **BASIC** panel while retaining the existing Auto Tone workflow.
 
 ## Components
 
@@ -10,15 +10,25 @@ The Python Bridge connects LM Studio Bionic, through an MCP stdio server, to the
 - `install.sh` — first-time packaged installation.
 - `update.sh` — versioned update with health check and rollback.
 
-Keep the Bridge and SafeLight extension from the same release. The Bridge accepts only the commands implemented by the matching extension.
+The script filenames retain their original v0.1 names for path compatibility. The packaged Bridge and MCP server report component version 0.2.0. Keep the Bridge and SafeLight extension from the same release; they accept the commands implemented by the matching release.
 
-## BASIC panel command (0.2.0 development branch)
+## MCP tools
+
+The MCP server exposes seven tools:
+
+- `bridge_status`
+- `bridge_submit_ping`
+- `bridge_get_result`
+- `safelight_ping`
+- `safelight_preview_auto_tone`
+- `safelight_apply_auto_tone`
+- `safelight_basic_set_adjustments`
+
+## Manual BASIC-panel command
 
 The MCP tool `safelight_basic_set_adjustments` sends `safelight.basic.set_adjustments` to the SafeLight extension. It controls only the eleven BASIC-panel settings: Exposure, Contrast, Highlights, Shadows, Whites, Blacks, Texture, Clarity, Dehaze, Vibrance and Saturation.
 
-It applies to the single photo currently open in Develop. Only explicitly supplied values are changed; other panels and unspecified settings are left alone. Signed values are target values (`Contrast +1.5` sets Contrast to 1.5). Relative changes require an explicit instruction, mapped to `operation="adjust"`. Decimal values are preserved. One request creates one undoable SafeLight history step.
-
-This feature is on the `feature/basic-adjustments-0.2.0` development branch and still needs end-to-end testing in SafeLight. Do not use the published 0.1.0 release package expecting this tool.
+It applies to the single photo currently open in Develop. Only explicitly supplied values are changed; other panels and unspecified settings are left alone. Signed values are target values (`Contrast +1.5` sets Contrast to 1.5). Relative changes require an explicit instruction, mapped to `operation="adjust"`. Decimal values are preserved. All values are checked before writing, and one request creates one undoable SafeLight history step.
 
 ## Packaged installation
 
@@ -52,14 +62,9 @@ The SafeLight extension is installed separately. Start SafeLight, open the Devel
 
 ## Updating
 
-The updater is intended to prepare a new version-specific Python environment, validate the code and dependencies, stop the current service, switch the active release, restart the service and verify its HTTP status and version. If the new release fails its health check, the updater attempts to restore and verify the previous release.
+The updater prepares a new version-specific Python environment, validates the code and dependencies, stops the current service, switches the active release, restarts the service and verifies its HTTP status and version. If the new release fails its health check, the updater attempts to restore and verify the previous release.
 
-The updater was tested in an isolated package environment for:
-
-- a successful update from 0.1.0 to 0.1.1;
-- rollback after a deliberately failed 0.1.2 update.
-
-These tests used real Bridge processes and HTTP health checks with a systemctl simulator. The updater has not yet been validated as a routine update procedure on the regular Dell installation. Treat it as experimental in this alpha.
+The updater passed isolated tests for a successful update and a failed update with rollback. A routine update on an existing regular user installation has not yet been validated. Treat the updater as experimental and retain a backup before using it.
 
 ## Service diagnostics
 
@@ -81,7 +86,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-Run the HTTP Bridge:
+Run the HTTP Bridge from the development directory:
 
 ```bash
 .venv/bin/python bridge-v0.1.py
