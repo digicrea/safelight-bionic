@@ -15,6 +15,25 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check Python syntax
+        run: python -m py_compile bridge/bridge-v0.1.py bridge/mcp-bridge-v0.1.py
+
+      - name: Test BASIC Bridge command validation
+        run: python -m unittest discover -s bridge/tests -v
+
+      - name: Check extension JavaScript syntax
+        run: node --check extension/safelight-bionic/index.js
+
       - name: Validate release version
         env:
           TAG: ${{ github.ref_name }}
