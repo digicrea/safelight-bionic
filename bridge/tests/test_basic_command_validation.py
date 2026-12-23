@@ -26,7 +26,7 @@ class BasicCommandValidationTests(unittest.TestCase):
             "command": "safelight.basic.set_adjustments",
             "payload": {
                 "operation": operation,
-                "adjustments": adjustments or {"exposure": 1.0},
+                "adjustments": {"exposure": 1.0} if adjustments is None else adjustments,
             },
             "timeout_ms": 60000,
         }
