@@ -2,8 +2,10 @@
 
 **A local AI integration for the SafeLight photo editor.**
 
-> **Early alpha — 0.1.0-alpha.1**
-> SafeLight Bionic is experimental software under active development. This release demonstrates a working communication path between LM Studio Bionic and SafeLight, including a non-destructive Auto Tone workflow. It has been tested on two specific Intel-based Linux computers (listed below). Those tests do not establish compatibility with other hardware or software combinations. No compatibility or performance guarantee is made for systems, Linux distributions, SafeLight versions or AI-model configurations that have not been tested. Use this alpha for evaluation and testing, not as a production tool.
+> **Latest published release: 0.1.0-alpha.1**
+> This repository branch is `feature/basic-adjustments-0.2.0` and contains work toward the next alpha. The BASIC-panel command described below is development code, not part of the published 0.1.0-alpha.1 release, and has not yet passed end-to-end testing in SafeLight.
+>
+> SafeLight Bionic is experimental software under active development. The published 0.1.0 alpha demonstrates a working communication path between LM Studio Bionic and SafeLight, including a non-destructive Auto Tone workflow. It has been tested on two specific Intel-based Linux computers (listed below). Those tests do not establish compatibility with other hardware or software combinations. No compatibility or performance guarantee is made for systems, Linux distributions, SafeLight versions or AI-model configurations that have not been tested. Use this alpha for evaluation and testing, not as a production tool.
 
 ## What it does
 
@@ -28,7 +30,7 @@ The tested model choices reflect the available memory and the observed behaviour
 
 These are tested configurations, not universal hardware requirements or a guaranteed memory threshold. Model format, quantization and runtime settings can affect resource use.
 
-## Available operations in 0.1.0
+## Available operations in the published 0.1.0 alpha
 
 The MCP server exposes six tools:
 
@@ -43,6 +45,20 @@ Auto Tone supports a selection of one to ten photographs. A preview returns the 
 
 Changes are stored as SafeLight development settings. They are non-destructive and can be undone through SafeLight's editing history. Original RAW files are not modified by this workflow.
 
+
+## Development branch: BASIC panel adjustments (0.2.0)
+
+The `feature/basic-adjustments-0.2.0` branch adds a new MCP tool named `safelight_basic_set_adjustments`, explicitly scoped to SafeLight's **BASIC** panel. It is intended to let the user issue direct requests such as:
+
+```text
+Exposure +1, Contrast +1.5, Saturation +2
+```
+
+The tool supports the eleven BASIC controls only: Exposure, Contrast, Highlights, Shadows, Whites, Blacks, Texture, Clarity, Dehaze, Vibrance and Saturation. It targets the one photograph currently open in Develop; other selected photographs and other panels are not changed. Only supplied controls are changed, and all values in one request are committed as one undoable history step.
+
+Signed values are target values (`Contrast +1.5` means set Contrast to 1.5). Relative changes require an explicit instruction such as `increase Contrast by 1.5`.
+
+**Development status:** code is present on this branch, but the new command still requires end-to-end testing in SafeLight. It is not included in the published 0.1.0-alpha.1 download.
 ## Tested setup
 
 The first integration was developed and tested on two Intel-based Linux computers:
@@ -64,7 +80,7 @@ The Bridge installer creates a dedicated Python environment and a systemd user s
 
 ## Known limitations
 
-- Only ping and Auto Tone preview/apply are implemented as SafeLight operations.
+- The published 0.1.0 alpha supports ping and Auto Tone preview/apply. Manual BASIC-panel control is being developed on `feature/basic-adjustments-0.2.0` and is not yet validated end to end.
 - The extension must be open in SafeLight and its **Start Bridge Listener** control must be active before commands can be executed.
 - The Bridge queue is held in memory. Pending commands are lost if the Bridge is restarted.
 - Preview plans are held in the extension's memory and are lost if the extension or SafeLight is restarted.
