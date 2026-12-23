@@ -263,6 +263,102 @@ export function activate(api) {
     };
   }
 
+  // Controls exposed by SafeLight's BASIC develop panel only.
+  const BASIC_ADJUSTMENT_RANGES = {
+    exposure: { min: -5, max: 5, label: "Exposure", unit: " EV" },
+    contrast: { min: -100, max: 100, label: "Contrast", unit: "" },
+    highlights: { min: -100, max: 100, label: "Highlights", unit: "" },
+    shadows: { min: -100, max: 100, label: "Shadows", unit: "" },
+    whites: { min: -100, max: 100, label: "Whites", unit: "" },
+    blacks: { min: -100, max: 100, label: "Blacks", unit: "" },
+    texture: { min: -100, max: 100, label: "Texture", unit: "" },
+    clarity: { min: -100, max: 100, label: "Clarity", unit: "" },
+    dehaze: { min: -100, max: 100, label: "Dehaze", unit: "" },
+    vibrance: { min: -100, max: 100, label: "Vibrance", unit: "" },
+    saturation: { min: -100, max: 100, label: "Saturation", unit: "" }
+  };
+
+  async function applyBasicAdjustments(payload) {
+    if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+        Object.keys(payload).length !== 2 ||
+        !Object.prototype.hasOwnProperty.call(payload, "operation") ||
+        !Object.prototype.hasOwnProperty.call(payload, "adjustments")) {
+      throw commandError("INVALID_PAYLOAD", "BASIC adjustments require exactly operation and adjustments.");
+    }
+
+    const operation = payload.operation;
+    const adjustments = payload.adjustments;
+    if (operation !== "set" && operation !== "adjust") {
+      throw commandError("INVALID_OPERATION", "Operation must be set or adjust.");
+    }
+    if (!adjustments || typeof adjustments !== "object" || Array.isArray(adjustments)) {
+      throw commandError("INVALID_ADJUSTMENTS", "BASIC adjustments must be an object of parameter values.");
+    }
+
+    const keys = Object.keys(adjustments);
+    if (keys.length === 0 || keys.length > 11) {
+      throw commandError("INVALID_ADJUSTMENTS", "Provide between one and eleven BASIC parameter values.");
+    }
+
+    const store = api.stores?.useDevelopStore;
+    if (!store || typeof store.getState !== "function") {
+      throw commandError("API_UNAVAILABLE", "SafeLight Develop store is unavailable.");
+    }
+    const state = store.getState();
+    if (!state || typeof state.photoId !== "string" || !state.photoId) {
+      throw commandError("NO_ACTIVE_PHOTO", "Open one photograph in SafeLight Develop first.");
+    }
+    if (state.editError) {
+      throw commandError("EDIT_STATE_ERROR", "SafeLight cannot currently save edits: " + state.editError);
+    }
+    if (!state.params || typeof state.setParam !== "function" || typeof state.commitEdit !== "function") {
+      throw commandError("API_UNAVAILABLE", "SafeLight does not expose the required Develop editing methods.");
+    }
+
+    const updates = {};
+    for (const key of keys) {
+      const spec = BASIC_ADJUSTMENT_RANGES[key];
+      if (!spec) {
+        throw commandError("UNSUPPORTED_BASIC_PARAMETER", "The BASIC panel has no supported control named: " + key);
+      }
+      const requested = adjustments[key];
+      if (typeof requested !== "number" || !Number.isFinite(requested)) {
+        throw commandError("INVALID_VALUE", spec.label + " must be a finite number.");
+      }
+      const current = state.params[key];
+      if (typeof current !== "number" || !Number.isFinite(current)) {
+        throw commandError("CURRENT_VALUE_UNAVAILABLE", "SafeLight current " + spec.label + " value is unavailable.");
+      }
+      // set = target value; adjust = relative delta. Preserve decimal values.
+      const value = operation === "adjust" ? current + requested : requested;
+      if (!Number.isFinite(value) || value < spec.min || value > spec.max) {
+        throw commandError("VALUE_OUT_OF_RANGE", spec.label + " must remain between " + spec.min + " and " + spec.max + spec.unit + ".");
+      }
+      updates[key] = value;
+    }
+
+    // Validate every value before writing any value.
+    for (const [key, value] of Object.entries(updates)) state.setParam(key, value);
+
+    const detail = keys.map(key => {
+      const spec = BASIC_ADJUSTMENT_RANGES[key];
+      const value = updates[key];
+      return spec.label + " " + (value > 0 ? "+" : "") + value + spec.unit;
+    }).join(" · ");
+    await state.commitEdit("Bionic — BASIC", { detail });
+
+    return {
+      status: "applied",
+      panel: "BASIC",
+      operation,
+      photo_id: state.photoId,
+      adjustments: updates,
+      changed_parameter_count: keys.length,
+      undo: "All requested BASIC changes are saved as one SafeLight history step.",
+      message: "BASIC adjustments applied to the active Develop photo."
+    };
+  }
+
   function BionicPanel() {
     const [status, setStatus] = useState("Not checked");
     const [busy, setBusy] = useState(false);
@@ -418,6 +514,10 @@ export function activate(api) {
             setListenerStatus("Applying Auto Tone...");
             envelope.result = await applyAutoTone(command.payload);
 
+          } else if (command.command === "safelight.basic.set_adjustments") {
+            setListenerStatus("Applying BASIC adjustments...");
+            envelope.result = await applyBasicAdjustments(command.payload);
+
           } else {
             throw commandError(
               "UNSUPPORTED_COMMAND",
@@ -443,7 +543,8 @@ export function activate(api) {
           const messages = {
             "safelight.ping": "Bridge ping successful",
             "safelight.preview_auto_tone": "Auto Tone preview ready",
-            "safelight.apply_auto_tone": "Auto Tone applied"
+            "safelight.apply_auto_tone": "Auto Tone applied",
+            "safelight.basic.set_adjustments": "BASIC adjustments applied"
           };
 
           setListenerStatus(
