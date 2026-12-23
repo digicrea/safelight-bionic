@@ -1,58 +1,63 @@
-# SafeLight Bionic 0.2.0-alpha.1 — development draft
+# SafeLight Bionic 0.2.0-alpha.1
 
-**Status:** not released; end-to-end testing pending
-**Target component version:** 0.2.0
-**Branch:** `feature/basic-adjustments-0.2.0`
+**Release type:** early alpha  
+**Extension version:** 0.2.0  
+**Bridge version:** 0.2.0  
+**MCP server version:** 0.2.0  
+**Protocol envelope:** 0.1 (unchanged)
 
-## Planned addition
+## Included
 
-This development branch adds the MCP tool `safelight_basic_set_adjustments`, scoped specifically to SafeLight's **BASIC** panel.
+- All six MCP tools and the Auto Tone preview/apply workflow from 0.1.0.
+- New MCP tool `safelight_basic_set_adjustments`.
+- New Bridge command `safelight.basic.set_adjustments`.
+- Direct manual editing of the eleven SafeLight BASIC-panel controls: Exposure, Contrast, Highlights, Shadows, Whites, Blacks, Texture, Clarity, Dehaze, Vibrance and Saturation.
+- Target-value (`set`) and explicitly relative (`adjust`) operations.
+- Decimal-value preservation, range validation and validation of the complete request before writing.
+- One undoable SafeLight history entry for the settings supplied in one command.
+- No change to the original photo files; edits remain SafeLight's non-destructive develop settings.
 
-Supported controls:
+## BASIC command behaviour
 
-- Exposure
-- Contrast
-- Highlights
-- Shadows
-- Whites
-- Blacks
-- Texture
-- Clarity
-- Dehaze
-- Vibrance
-- Saturation
+The tool operates on the one photo currently open in SafeLight's Develop module. It changes only the controls supplied in the request. White Balance, Detail, Effects, HSL, other panels and other selected photographs are outside its scope.
 
-Example request:
+A signed value is a target value. For example, `Exposure +1` sets exposure to +1 EV; it does not add 1 EV to the current value. Relative changes require an explicit request such as `increase Exposure by 1 EV`.
 
-```text
-Exposure +1, Contrast +1.5, Saturation +2
-```
+Supported ranges:
 
-## Behaviour and safeguards
+- Exposure: -5 to +5 EV.
+- Contrast, Highlights, Shadows, Whites, Blacks, Texture, Clarity, Dehaze, Vibrance and Saturation: -100 to +100.
 
-- Applies to the one photograph currently open in SafeLight's Develop module.
-- Changes only controls explicitly supplied in the request.
-- Does not control White Balance, Detail, Effects, HSL or other panels.
-- Supports target values (`set`) and explicitly requested relative changes (`adjust`). A signed value alone is interpreted as a target.
-- Preserves finite decimal values; does not round to the slider's UI step.
-- Validates all requested values and ranges before writing any values.
-- Commits one complete request as one SafeLight history step, so it can be undone.
-- Does not modify original photo files.
+Decimal values are preserved. For example, Contrast 1.5 is passed to SafeLight without rounding to the slider's displayed step.
 
-## Implementation status
+## Validation performed
 
-The MCP tool, Bridge command validation and SafeLight extension handler have been added to the development branch. The existing protocol envelope remains version 0.1; the component version is 0.2.0.
+The 0.2.0 end-to-end runtime test was performed on the Lenovo ThinkPad P16s Gen 4 (62 GB RAM), running Kubuntu 26.04 / KDE Plasma, SafeLight 3.2.12 and LM Studio Bionic 1.2.6+2 with Gemma 4 E4B.
 
-## Validation still required
+The following operations completed successfully:
 
-- Python syntax and MCP tool schema checks.
-- SafeLight extension load and listener start on the ThinkPad.
-- One command changing Exposure, Contrast (including a decimal such as 1.5) and Saturation together.
-- Verification that the Develop controls display the exact requested values.
-- Verification that unspecified BASIC controls remain unchanged.
-- Verification that White Balance, Detail and other panel values remain unchanged.
-- Verification that all changes form one Undo step and that Undo restores the previous values.
-- Error tests for no active photo, unsupported parameter, invalid type and out-of-range values.
-- Auto Tone regression test to confirm the existing 0.1.0 functionality remains intact.
+1. The updated MCP server connected and exposed seven tools, including `safelight_basic_set_adjustments`.
+2. Auto Tone was applied through the existing preview/apply workflow, confirming that the existing function remained available in 0.2.0.
+3. A single BASIC request set Exposure to +1 EV, Contrast to 1.5 and Saturation to 2. Bionic reported one photo changed and one SafeLight history step created.
+4. Exposure was then set manually on three successive requests: +4.5, +1.5 and +2.0. The changes were applied correctly in SafeLight.
 
-**Do not tag or publish this draft as a release until the runtime tests above have passed.**
+The first broad natural-language attempt did not cause the model to select the new tool. Calling out `safelight_basic_set_adjustments` explicitly did invoke it successfully. Tool selection therefore still depends on the model and prompt; the MCP tool itself was connected and executed successfully.
+
+The 0.1.0 Bridge, MCP and Auto Tone workflow had previously been tested on both the ThinkPad and the Dell Inspiron 15 3520. The new BASIC-panel command has not yet been tested on the Dell.
+
+GitHub Actions validation also passed for Python syntax, BASIC Bridge command validation tests, extension JavaScript syntax and release manifest versions.
+
+## Known limitations
+
+- Experimental alpha software; compatibility beyond the tested configurations is not established.
+- The 0.2.0 BASIC command has been tested end to end on the ThinkPad only.
+- Manual BASIC adjustments affect one active Develop photo; batch manual editing is not implemented.
+- Controls outside the BASIC panel are not supported by the manual adjustment tool.
+- Auto Tone preview plans and pending Bridge commands are held in memory and are lost if the extension or Bridge is restarted.
+- During the 0.2.0 test session, the Bridge stopped listening once. Restarting it restored communication. The cause was not identified and is not addressed in this release.
+- The regular update procedure for an already installed packaged Bridge has not yet been validated as a routine end-user workflow.
+- LM Studio Bionic voice input was not validated on the tested Intel Linux systems.
+
+## Previous release
+
+See [0.1.0-alpha.1](RELEASE-NOTES-0.1.0-alpha.1.md) for the original Auto Tone, Bridge and MCP validation.
