@@ -98,7 +98,7 @@ The Bridge installer creates a dedicated Python environment and a systemd user s
 - Auto Tone preview plans and pending Bridge commands are held in memory and are lost if the extension or Bridge is restarted.
 - The extension must be open in SafeLight and its **Start Bridge Listener** control must be active before commands can be executed.
 - The default Bridge port is `8766`; the SafeLight extension currently uses this port.
-- During 0.2.0 testing, the Bridge stopped listening once; restarting it restored communication. The cause was not identified and is not addressed in this release.
+- During a 23 December 2026 integration check, the Bridge stopped listening once. After a manual restart, a fresh `safelight_ping` completed successfully with HTTP 200. An earlier ping returned HTTP 410 because its command had expired. The cause of the Bridge stop was not identified and is not addressed in this release.
 - LM Studio Bionic's built-in voice input was not validated on the tested Intel Linux systems and is not a supported feature of this alpha.
 - The packaged updater passed isolated update and rollback tests. Updating an existing regular installation has not yet been validated as a routine end-user procedure.
 - Installation and operation have been tested on Kubuntu 26.04; other Linux distributions may require additional setup, in particular the Python `venv` module and a working systemd user session.
