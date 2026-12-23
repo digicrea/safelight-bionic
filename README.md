@@ -1,99 +1,69 @@
 # SafeLight Bionic
 
-**An experimental local AI integration for SafeLight.**
+**A local AI integration for the SafeLight photo editor.**
 
-> **Early development — version 0.1.0**
->
-> SafeLight Bionic is at the very beginning of its development.
-> This first release is a basic proof of concept, intended to establish
-> communication between an AI assistant and the SafeLight photo editor.
-> It is not a finished product or a production-ready release.
->
-> More features, improved workflows, better usability and a proper
-> installation and update system are planned for future releases.
+> **Early alpha — 0.1.0-alpha.1**
+> SafeLight Bionic is experimental software under active development. This first alpha establishes a working communication path between LM Studio Bionic and SafeLight and demonstrates a non-destructive Auto Tone workflow. It is not a finished product and should be used for testing, not relied on as a production tool.
 
-## What is SafeLight Bionic?
+## What it does
 
-The goal is to let photographers control selected editing operations
-in SafeLight through natural-language instructions to a local AI
-assistant running in LM Studio Bionic.
+SafeLight Bionic lets a local AI assistant in LM Studio Bionic send a small set of approved editing commands to SafeLight. SafeLight performs the actual operations through its own extension and API.
 
-Instead of manually adjusting every parameter, the photographer
-can ask the assistant to analyse or modify a photograph. SafeLight
-performs the actual image-processing operations through its own API.
+The integration has three parts:
 
-The project is designed around three components:
+- **LM Studio Bionic** provides the local AI assistant and MCP client.
+- **The Python Bridge** connects Bionic's MCP tools to a local HTTP command queue.
+- **The SafeLight extension** receives commands, calls the SafeLight API and returns results.
 
-- **Bionic:** the AI assistant and decision-making interface.
-- **Python Bridge:** communication between Bionic and SafeLight.
-- **SafeLight Extension:** the interface and execution layer inside
-  the photo editor.
+The Bridge listens on `127.0.0.1` and does not transfer photo files. The integration sends editing instructions and receives structured results.
 
-## What works in version 0.1.0?
+## Available operations in 0.1.0
 
-The first end-to-end integration has been successfully tested.
+The MCP server exposes six tools:
 
-- Communication between LM Studio Bionic and SafeLight.
-- Local MCP connection through a Python bridge.
-- Connection and status checks.
-- Native SafeLight Auto Tone analysis of selected photographs.
-- A separate preview and apply operation.
-- Application of Auto Tone settings to the SafeLight RAW development.
+- `bridge_status` — check the local HTTP Bridge.
+- `bridge_submit_ping` — submit a SafeLight ping command.
+- `bridge_get_result` — retrieve the result of a submitted command.
+- `safelight_ping` — check the SafeLight extension listener end to end.
+- `safelight_preview_auto_tone` — calculate Auto Tone suggestions for the current selection.
+- `safelight_apply_auto_tone` — apply a previously previewed plan.
 
-The current Auto Tone implementation supports up to ten selected
-photographs per batch. A preview expires after five minutes and
-must be explicitly applied.
+Auto Tone supports a selection of one to ten photographs. A preview returns the proposed exposure, contrast, highlights, shadows, whites and blacks settings. It does not change the photographs. Applying requires the preview's plan ID. The plan is valid for 60 minutes and is rejected if the selection or relevant edit state changes after preview.
 
-The original RAW files are never modified. Adjustments are stored
-as non-destructive development settings in SafeLight and can be
-undone through its editing history.
+Changes are stored as SafeLight development settings. They are non-destructive and can be undone through SafeLight's editing history. Original RAW files are not modified by this workflow.
 
-## What comes next?
+## Tested setup
 
-This is only the starting point. Planned development includes:
+The first integration was developed and tested on two Intel-based Linux computers:
 
-- Manual exposure and brightness adjustments.
-- Contrast, highlights, shadows, whites and blacks control.
-- Natural-language editing instructions.
-- More advanced photographic operations.
-- Improved preview and feedback in the extension.
-- Easier installation and configuration.
-- Automatic update mechanisms for the extension and Python Bridge.
-- Documentation, testing and regular releases.
+| System | SafeLight | LM Studio Bionic model | Result |
+|---|---|---|---|
+| Lenovo ThinkPad P16s Gen 4, 62 GB RAM | 3.2.12 | Gemma 4 E4B | End-to-end Bridge, MCP and Auto Tone test passed |
+| Dell Inspiron 15 3520, 16 GB RAM | 3.2.12 | Gemma 4 E2B | Packaged Bridge installation, MCP connection and Auto Tone test passed |
 
-Features will be introduced gradually and tested before being
-included in a release.
+The tested environment used Kubuntu 26.04 / KDE Plasma and LM Studio Bionic 1.2.6+2. Gemma 4 models are not bundled with this project; they must be obtained and configured separately in LM Studio Bionic. The E2B model was used on the 16 GB Dell because the larger E4B model made that system unresponsive during testing.
 
-## Current development environment
+Only the Linux desktop setup described above has been tested. Compatibility with other distributions, operating systems, SafeLight versions or AI models is not yet established. SafeLight 3.2.12 is the minimum version declared by the extension manifest.
 
-The first working integration has been tested with:
+## Installation
 
-- SafeLight 3.2.12
-- LM Studio Bionic 1.2.6+2
-- Python 3.14.4
-- MCP Python SDK 2.4.0
-- Kubuntu 26.04 / KDE Plasma
+See [Installation Guide](docs/INSTALLATION.md). The guide describes the packaged Linux installation. Development instructions for the original isolated ThinkPad test setup are kept separately in the [Operations Runbook](docs/OPERATIONS-RUNBOOK.md).
 
-These are the versions used for the initial development and do not
-yet represent a guarantee of compatibility with other systems.
+The Bridge installer creates a dedicated Python environment and a systemd user service. It does not require `sudo`. The SafeLight extension is installed separately into the user's SafeLight plugin directory. Bionic then needs a custom MCP server entry pointing to the installed Bridge paths.
 
-## Development status
+## Known limitations
 
-**Experimental / proof of concept.**
+- Only ping and Auto Tone preview/apply are implemented as SafeLight operations.
+- The extension must be open in SafeLight and its **Start Bridge Listener** control must be active before commands can be executed.
+- The Bridge queue is held in memory. Pending commands are lost if the Bridge is restarted.
+- Preview plans are held in the extension's memory and are lost if the extension or SafeLight is restarted.
+- The default Bridge port is `8766`; the SafeLight extension currently uses this port.
+- LM Studio Bionic's built-in voice input was not validated on the tested Intel Linux systems and is not a supported feature of this alpha.
+- The packaged updater has passed isolated update and rollback tests. Updating an existing regular installation has not yet been validated as part of this alpha's user workflow.
+- Installation and operation have been tested on Kubuntu 26.04; other Linux distributions may require additional setup, in particular the Python `venv` module and a working systemd user session.
 
-The current setup is developer-oriented and still requires manual
-configuration. Installation and updates have not yet been packaged
-for ordinary users.
+## Project status
 
-Interfaces, commands and internal protocols may change as the
-project develops. Use it for testing and experimentation.
+This alpha is a working technical foundation, not a feature-complete application. The immediate development priorities are improving the editing command set, simplifying configuration, expanding compatibility testing and refining installation and update handling.
 
-## Project direction
-
-SafeLight Bionic aims to become a practical AI companion for
-photographers: an assistant that understands photographic
-instructions and uses SafeLight's own editing capabilities to
-carry them out.
-
-The ambition is simple: talk about the photograph, decide what
-needs improving, and let SafeLight do the work.
+See the [Bridge Protocol](bridge/bridge-protocol-v0.1.md) for the current command and message specification, and the [documentation index](docs/README.md) for the other project documents.

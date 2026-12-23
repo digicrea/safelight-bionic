@@ -1,48 +1,48 @@
-# SafeLight Bionic – Bridge Protocol v0.1
+# SafeLight Bionic — Bridge Protocol v0.1
 
-**Datum:** 20 december 2026
-**Status:** Concept – eerste end-to-end communicatietest
+**Protocol version:** 0.1
+**Bridge / extension version:** 0.1.0
+**Status:** Implemented for the first experimental alpha
 
-## 1. Doel
+## 1. Purpose
 
-Een gestandaardiseerde communicatieverbinding tussen Bionic en de
-SafeLight Extension realiseren via de Python Bridge.
+The protocol defines communication between LM Studio Bionic and the SafeLight extension through a local Python HTTP Bridge.
 
-Ondersteunde opdrachten in versie 0.1.0:
+Supported SafeLight commands:
+
 - `safelight.ping`
 - `safelight.preview_auto_tone`
 - `safelight.apply_auto_tone`
 
-De Bridge geeft uitsluitend opdrachten door aan de SafeLight Extension.
-Fotobestanden worden niet via de Bridge verstuurd.
+The Bridge carries commands and structured results only. Photo files are not transmitted through the Bridge.
 
-## 2. Architectuur
+## 2. Architecture
 
-Bionic MCP Client
-    ↕ MCP stdio
+```text
+LM Studio Bionic MCP Client
+        ↕ MCP stdio
 Python MCP Server
-    ↕ HTTP localhost
+        ↕ HTTP loopback
 Python Bionic Bridge
-    ↕ HTTP localhost
+        ↕ HTTP loopback
 SafeLight Extension
-    ↕
-SafeLight API
+        ↕ SafeLight API
+SafeLight
+```
 
-## 3. Protocolidentificatie
+## 3. Command envelope
 
-Protocolversie: 0.1
+Each command contains:
 
-Iedere opdracht bevat:
-- protocol_version
-- request_id (UUID)
-- command
-- payload
-- timeout_ms
+- `protocol_version`
+- `request_id` (UUID)
+- `command`
+- `payload`
+- `timeout_ms`
 
-## 4. Opdrachtstructuur
+Example:
 
-Voorbeeld:
-
+```json
 {
   "protocol_version": "0.1",
   "request_id": "UUID",
@@ -50,32 +50,34 @@ Voorbeeld:
   "payload": {},
   "timeout_ms": 10000
 }
+```
 
-## 5. HTTP-endpoints
+## 4. HTTP endpoints
 
-### POST /v1/commands
+### `GET /status`
 
-De MCP-server stuurt een opdracht naar de Bridge.
+Returns Bridge service status, version and current queue size.
 
-De Bridge valideert en plaatst de opdracht in de wachtrij.
+### `POST /v1/commands`
 
-Succes: HTTP 202 Accepted.
+The MCP server submits a command to the Bridge. A valid command is queued and returns HTTP `202 Accepted`.
 
-### GET /v1/commands/next
+### `GET /v1/commands/next`
 
-De SafeLight Extension vraagt of er een opdracht beschikbaar is.
+The SafeLight extension polls for the next command.
 
-- HTTP 200: opdracht beschikbaar.
-- HTTP 204: geen opdracht beschikbaar.
+- `200`: a command is available.
+- `204`: no command is waiting.
 
-Een opgehaalde opdracht wordt als afgeleverd geregistreerd.
+A retrieved command is marked as delivered.
 
-### POST /v1/commands/{request_id}/result
+### `POST /v1/commands/{request_id}/result`
 
-De SafeLight Extension bezorgt het resultaat aan de Bridge.
+The SafeLight extension posts the command result to the Bridge.
 
-Voorbeeld:
+Successful result example:
 
+```json
 {
   "protocol_version": "0.1",
   "request_id": "UUID",
@@ -86,20 +88,20 @@ Voorbeeld:
   },
   "error": null
 }
+```
 
-### GET /v1/commands/{request_id}/result
+### `GET /v1/commands/{request_id}/result`
 
-De MCP-server controleert of het resultaat beschikbaar is.
+The MCP server retrieves the result.
 
-- HTTP 200: resultaat beschikbaar.
-- HTTP 202: opdracht nog in behandeling.
-- HTTP 404: onbekende opdracht.
-- HTTP 410: opdracht verlopen.
+- `200`: result available.
+- `202`: command still pending.
+- `404`: unknown request ID.
+- `410`: command expired.
 
-## 6. Foutstructuur
+## 5. Error envelope
 
-Bij een fout:
-
+```json
 {
   "protocol_version": "0.1",
   "request_id": "UUID",
@@ -111,94 +113,69 @@ Bij een fout:
     "retryable": false
   }
 }
+```
 
-## 7. Toegestane opdrachten
+## 6. Supported commands
 
 ### `safelight.ping`
+
 Payload: `{}`
-Doel: verbinding met de SafeLight Extension controleren.
-Verwacht resultaat: `{"component":"safelight-extension","status":"online"}`
+Purpose: verify that the SafeLight extension listener is reachable.
 
 ### `safelight.preview_auto_tone`
-Payload: `{}`
-Doel: SafeLight Auto Tone berekenen voor de geselecteerde foto's.
-De extensie maakt een tijdelijk previewplan; er worden geen bewerkingen toegepast.
-Een plan is vijf minuten geldig en bevat een UUID.
 
-Beperkingen:
-- Selectie moet minimaal één en maximaal tien foto's bevatten.
-- De selectie en bewerkingsstatus mogen tijdens de berekening niet wijzigen.
-- De preview bevat de voorgestelde waarden voor exposure, contrast, highlights,
-  shadows, whites en blacks.
+Payload: `{}`
+Purpose: calculate SafeLight Auto Tone values for the current photo selection. The extension creates a temporary preview plan. No adjustments are applied by the preview operation.
+
+Constraints:
+
+- The selection must contain one to ten photographs.
+- The selection and relevant edit state must remain unchanged while the preview is calculated.
+- The preview includes `exposure`, `contrast`, `highlights`, `shadows`, `whites` and `blacks` values.
+- The preview plan has a lifetime of 60 minutes.
+- Preview plans are held in the extension's memory and are lost when the extension or SafeLight is restarted.
 
 ### `safelight.apply_auto_tone`
+
 Payload: `{"plan_id":"UUID"}`
-Doel: een eerder gegenereerd en nog geldig previewplan toepassen.
-De extensie controleert de UUID, de selectie en de bewerkingsstatus opnieuw.
-De aanpassingen worden als niet-destructieve SafeLight-ontwikkelinstellingen
-opgeslagen en kunnen via de SafeLight-bewerkingsgeschiedenis ongedaan worden gemaakt.
+Purpose: apply a previously generated and still-valid preview plan.
 
+Before applying, the extension validates the plan ID, its expiry, the current selection and the relevant edit state. If the selection or edit state changed, the operation is rejected and no changes are applied.
 
-## 8. Beveiliging en beperkingen
+The adjustments are saved as non-destructive SafeLight development settings and can be undone through SafeLight's editing history. The original RAW file is not modified by this operation.
 
-- Bridge luistert uitsluitend op 127.0.0.1.
-- SafeLight gebruikt uitsluitend de officiële network API.
-- Alleen expliciet toegestane opdrachten worden uitgevoerd.
-- Versie 0.1.0 ondersteunt ping en Auto Tone-preview/toepassen.
-- Maximale berichtgrootte: 64 KiB.
-- Maximale wachtrij: 10 opdrachten.
-- Verzoeken hebben een begrensde timeout.
-- De Bridge heeft geen directe toegang tot bestanden of fotobibliotheken.
-- Geen wachtwoorden, sleutels of fotogegevens in logs.
-- MCP-protocol via stdout; logging via stderr.
+## 7. Limits and local security
 
-De eerste versie gebruikt een vluchtige wachtrij in het geheugen.
-Opdrachten gaan verloren wanneer de Bridge wordt herstart.
-Voor deze test is dat aanvaardbaar.
+- The HTTP Bridge binds to `127.0.0.1` only.
+- The extension uses SafeLight's network API.
+- Only explicitly allowed commands are accepted.
+- Maximum request body: 64 KiB.
+- Maximum pending queue: 10 commands.
+- Command timeout: 1,000 to 180,000 ms.
+- The Bridge does not access photo files or photo libraries directly.
+- Logs must not contain passwords, keys or photo data.
+- MCP protocol traffic uses stdout; diagnostic logging uses stderr.
+- The command queue is held in memory. Pending commands are lost if the Bridge process restarts.
 
-## 9. Foutafhandeling
+## 8. Current implementation status
 
-De Bridge moet:
-- ongeldige JSON weigeren;
-- onbekende opdrachten weigeren;
-- dubbele request-ID's weigeren;
-- verlopen opdrachten opruimen;
-- foutmeldingen gestructureerd teruggeven;
-- timeouts correct afhandelen.
+Implemented and tested end to end:
 
-## 10. Implementatievolgorde
+- Bionic starts the MCP server using stdio.
+- The MCP server reaches the local Python HTTP Bridge.
+- The SafeLight extension polls the Bridge and executes allowed commands.
+- Results are returned to Bionic through the Bridge.
+- `safelight.ping` works end to end.
+- `safelight.preview_auto_tone` returns a temporary preview plan.
+- `safelight.apply_auto_tone` applies a valid plan through SafeLight's non-destructive development API.
 
-1. Protocoldocument vastleggen.
-2. Bridge uitbreiden met opdrachtwachtrij.
-3. HTTP-endpoints afzonderlijk testen.
-4. MCP-server verbinden met de Bridge.
-5. SafeLight Extension uitbreiden met opdrachtpolling.
-6. Resultaten terugsturen naar de Bridge.
-7. End-to-end test uitvoeren vanuit Bionic.
+The packaged Bridge installer was run successfully on the Dell test system. The updater and rollback logic passed separate isolated tests; a routine update on the regular Dell installation has not yet been validated.
 
-## 11. Huidige status
+Not yet implemented:
 
-Bewezen in de ontwikkelomgeving:
-- LM Studio Bionic start de MCP-server via stdio.
-- De MCP-server bereikt de lokale Python HTTP Bridge.
-- De SafeLight Extension pollt de Bridge en voert toegestane opdrachten uit.
-- Resultaten keren via de Bridge terug naar Bionic.
-- `safelight.ping` werkt end-to-end.
-- `safelight.preview_auto_tone` levert een tijdelijk previewplan.
-- `safelight.apply_auto_tone` past een geldig plan toe via SafeLight's
-  niet-destructieve ontwikkel-API.
-- MCP Python SDK 2.4.0 werkt in de huidige virtuele omgeving.
+- Editing commands beyond Auto Tone.
+- A complete natural-language editing workflow.
+- A user-friendly configuration interface.
+- General cross-distribution compatibility validation.
 
-Nog niet afgerond:
-- Natuurlijke-taalbewerkingsopdrachten buiten Auto Tone.
-- Een gebruiksvriendelijke configuratie-interface voor Bionic.
-- Een geteste installer en updater voor de Bridge.
-- Een gepubliceerde, getest releasepakket voor SafeLight Extension Manager.
-
-De huidige actieve integratie is een ontwikkelinstallatie. De installer,
-systemd-gebruikersdienst en releaseworkflow zijn voorbereidend werk en
-moeten afzonderlijk worden getest voordat ze als stabiele distributie
-worden aangeboden.
-
-**Milestone 2B:** end-to-end communicatie en Auto Tone-preview/toepassen
-zijn bewezen. Distributie en uitbreiding van de opdrachten volgen daarna.
+**Milestone:** local MCP-to-SafeLight communication and the Auto Tone preview/apply workflow have been demonstrated on both the ThinkPad and the Dell test systems.

@@ -1,12 +1,13 @@
 # SafeLight Bionic — Documentation
 
-Deze map bevat de operationele documentatie die bij de broncode hoort.
+This directory contains the user and developer documentation for the experimental alpha.
 
-| Document | Doel |
+| Document | Purpose |
 |---|---|
-| [Operations Runbook](OPERATIONS-RUNBOOK.md) | Dagelijks starten, controleren en veilig afsluiten van de geïsoleerde SafeLight-testomgeving, de Bridge en Bionic. |
-| [Bridge Protocol](../bridge/bridge-protocol-v0.1.md) | Architectuur, HTTP-endpoints, toegestane opdrachten en actuele protocolstatus. |
+| [Installation Guide](INSTALLATION.md) | Packaged Linux installation, LM Studio Bionic MCP configuration and first verification. |
+| [Operations Runbook](OPERATIONS-RUNBOOK.md) | Original isolated ThinkPad development environment and its operational procedures. |
+| [Release Notes](RELEASE-NOTES-0.1.0-alpha.1.md) | Scope, tested systems and known limitations of the first alpha. |
+| [Bridge Protocol](../bridge/bridge-protocol-v0.1.md) | Architecture, HTTP endpoints, message format and supported commands. |
+| [Bridge README](../bridge/README.md) | Bridge package, installer, updater and developer notes. |
 
-De uitgebreide **Technical Handover / Recovery Notes** en de **GitHub Connection & Local Git Notes** worden als afzonderlijke lokale bestanden bewaard en zijn bewust geen onderdeel van deze repository. De GitHub-verbindingsnotities bevatten account- en beheerinformatie die niet in de broncode thuishoort.
-
-**Belangrijk:** de ontwikkelinstallatie is de bewezen fallback. De Bridge-installer, updater en releaseworkflow zijn nog niet volledig in een geïsoleerde praktijktest gevalideerd. Vervang de actieve ontwikkelomgeving niet voordat die tests geslaagd zijn.
+The Installation Guide is the entry point for testers. The Operations Runbook is for project development and troubleshooting on the original ThinkPad test setup; it is not the packaged end-user installation procedure.

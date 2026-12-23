@@ -20,25 +20,32 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           VERSION="${TAG#v}"
+          BASE_VERSION="${VERSION%%-*}"
+
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid release tag: $TAG"
+            exit 1
+          fi
+
           MANIFEST_VERSION="$(node -p "require('./safelight.json').version")"
           EXTENSION_VERSION="$(node -p "require('./extension/safelight-bionic/safelight.json').version")"
           BRIDGE_VERSION="$(cat bridge/VERSION)"
-          if [ "$VERSION" != "$MANIFEST_VERSION" ]; then
-            echo "Tag $VERSION does not match root safelight.json ($MANIFEST_VERSION)"
+
+          if [ "$BASE_VERSION" != "$MANIFEST_VERSION" ]; then
+            echo "Tag base version $BASE_VERSION does not match root safelight.json ($MANIFEST_VERSION)"
             exit 1
           fi
-          if [ "$VERSION" != "$EXTENSION_VERSION" ]; then
-            echo "Tag $VERSION does not match extension manifest ($EXTENSION_VERSION)"
+          if [ "$BASE_VERSION" != "$EXTENSION_VERSION" ]; then
+            echo "Tag base version $BASE_VERSION does not match extension manifest ($EXTENSION_VERSION)"
             exit 1
           fi
-          if [ "$VERSION" != "$BRIDGE_VERSION" ]; then
-            echo "Tag $VERSION does not match bridge/VERSION ($BRIDGE_VERSION)"
+          if [ "$BASE_VERSION" != "$BRIDGE_VERSION" ]; then
+            echo "Tag base version $BASE_VERSION does not match bridge/VERSION ($BRIDGE_VERSION)"
             exit 1
           fi
 
       - name: Build SafeLight extension ZIP
         run: |
-          mkdir -p release
           mkdir -p release/extension-package
           cp extension/safelight-bionic/safelight.json extension/safelight-bionic/index.js release/extension-package/
           cd release/extension-package
@@ -57,10 +64,16 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
         run: |
-          PRE=""
-          case "$GITHUB_REF_NAME" in *-*) PRE="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" \
+          VERSION="${TAG#v}"
+          BASE_VERSION="${VERSION%%-*}"
+          PRE=()
+          if [ "$VERSION" != "$BASE_VERSION" ]; then
+            PRE+=(--prerelease)
+          fi
+
+          gh release create "$TAG" \
             release/safelight-bionic-extension.zip \
             release/safelight-bionic-bridge.zip \
-            --generate-notes --verify-tag $PRE
+            --generate-notes --verify-tag "${PRE[@]}"
