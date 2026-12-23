@@ -47,6 +47,19 @@ The 0.1.0 Bridge, MCP and Auto Tone workflow had previously been tested on both 
 
 GitHub Actions validation also passed for Python syntax, BASIC Bridge command validation tests, extension JavaScript syntax and release manifest versions.
 
+## Additional integration check — 2026-12-23
+
+A further status check was performed using the installed SafeLight Bionic 0.2.0 extension and Bridge on the Lenovo ThinkPad P16s Gen 4.
+
+- The Bionic panel was visible in SafeLight's Develop module.
+- The Bridge status endpoint reported version `0.2.0`, `online`, with an empty command queue.
+- The SafeLight command listener reported that it was listening, with no pending commands.
+- An initial `safelight_ping` returned HTTP 410 with error code `EXPIRED` and message `Command has expired.` (request ID: `8d8fd2f9-988f-4d21-a331-98f8cd4932bf`).
+- The Bridge was then found stopped and manually restarted.
+- A newly submitted `safelight_ping` returned HTTP 200. The response contained `ok: true`, component `safelight-extension`, status `online`, and `error: null` (request ID: `5d0a8e44-940e-4416-beb7-3673fdbf45c0`).
+
+**Result:** the fresh ping completed a successful request/response check through the Bridge and SafeLight extension after the Bridge restart. The earlier HTTP 410 records an expired command; it is not a successful ping. This check confirms the status path at that moment. It does not establish continuous Bridge uptime or validate every editing command. The cause of the Bridge stopping remains unknown and requires separate lifecycle investigation.
+
 ## Known limitations
 
 - Experimental alpha software; compatibility beyond the tested configurations is not established.
