@@ -148,12 +148,14 @@ The first test should use one selected photograph. The extension supports up to 
 
 ## 8. Model guidance from the tested systems
 
-The AI model is selected and managed separately in LM Studio Bionic. The tested configurations were:
+The AI model is selected and managed separately in LM Studio Bionic. LM Studio Bionic runs the local model and connects to the SafeLight Bridge through the custom MCP server configured in section 6. SafeLight Bionic does not bundle or install the model.
 
-- ThinkPad P16s Gen 4 with 62 GB RAM: Gemma 4 E4B.
-- Dell Inspiron 15 3520 with 16 GB RAM: Gemma 4 E2B.
+The tested configurations were:
 
-The E4B model made the 16 GB Dell unresponsive during testing. The E2B model completed the Bridge and Auto Tone workflow successfully on that computer. These are tested examples, not universal hardware requirements or a guarantee for every quantization and context setting.
+- **ThinkPad P16s Gen 4 with 62 GB RAM:** Gemma 4 E4B. This configuration completed the end-to-end workflow successfully.
+- **Dell Inspiron 15 3520 with 16 GB RAM:** Gemma 4 E2B Instruct, GGUF Q4_K_M (approximately 4.41 GB). The larger E4B model made the Dell unresponsive during testing, so E2B was selected and completed the workflow successfully.
+
+These are tested examples, not universal hardware requirements or a guaranteed memory threshold. Model format, quantization and runtime settings can affect resource use. Only the two configurations listed in the project README have been tested; no compatibility or performance guarantee is made for untested computers or software combinations.
 
 ## 9. Service diagnostics
 
