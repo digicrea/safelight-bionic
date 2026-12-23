@@ -3,7 +3,7 @@
 **A local AI integration for the SafeLight photo editor.**
 
 > **Early alpha — 0.1.0-alpha.1**
-> SafeLight Bionic is experimental software under active development. This first alpha establishes a working communication path between LM Studio Bionic and SafeLight and demonstrates a non-destructive Auto Tone workflow. It is not a finished product and should be used for testing, not relied on as a production tool.
+> SafeLight Bionic is experimental software under active development. This release demonstrates a working communication path between LM Studio Bionic and SafeLight, including a non-destructive Auto Tone workflow. It has been tested on two specific Intel-based Linux computers (listed below). Those tests do not establish compatibility with other hardware or software combinations. No compatibility or performance guarantee is made for systems, Linux distributions, SafeLight versions or AI-model configurations that have not been tested. Use this alpha for evaluation and testing, not as a production tool.
 
 ## What it does
 
@@ -16,6 +16,17 @@ The integration has three parts:
 - **The SafeLight extension** receives commands, calls the SafeLight API and returns results.
 
 The Bridge listens on `127.0.0.1` and does not transfer photo files. The integration sends editing instructions and receives structured results.
+
+## LM Studio Bionic and model selection
+
+LM Studio Bionic is the desktop application that runs the selected local AI model and provides the MCP client used by this integration. SafeLight Bionic connects to it through a custom MCP server entry. This project does not include LM Studio Bionic or an AI model; both are installed and configured separately.
+
+The tested model choices reflect the available memory and the observed behaviour of each computer:
+
+- **ThinkPad P16s Gen 4 — 62 GB RAM:** Gemma 4 E4B. This configuration completed the end-to-end integration test successfully.
+- **Dell Inspiron 15 3520 — 16 GB RAM:** Gemma 4 E2B Instruct, GGUF Q4_K_M (approximately 4.41 GB). The larger E4B model made the Dell unresponsive during testing, so the smaller E2B model was selected. It completed the end-to-end test successfully.
+
+These are tested configurations, not universal hardware requirements or a guaranteed memory threshold. Model format, quantization and runtime settings can affect resource use.
 
 ## Available operations in 0.1.0
 
@@ -39,11 +50,11 @@ The first integration was developed and tested on two Intel-based Linux computer
 | System | SafeLight | LM Studio Bionic model | Result |
 |---|---|---|---|
 | Lenovo ThinkPad P16s Gen 4, 62 GB RAM | 3.2.12 | Gemma 4 E4B | End-to-end Bridge, MCP and Auto Tone test passed |
-| Dell Inspiron 15 3520, 16 GB RAM | 3.2.12 | Gemma 4 E2B | Packaged Bridge installation, MCP connection and Auto Tone test passed |
+| Dell Inspiron 15 3520, 16 GB RAM | 3.2.12 | Gemma 4 E2B Instruct (GGUF Q4_K_M) | Packaged Bridge installation, MCP connection and Auto Tone test passed |
 
-The tested environment used Kubuntu 26.04 / KDE Plasma and LM Studio Bionic 1.2.6+2. Gemma 4 models are not bundled with this project; they must be obtained and configured separately in LM Studio Bionic. The E2B model was used on the 16 GB Dell because the larger E4B model made that system unresponsive during testing.
+The tested environment used Kubuntu 26.04 / KDE Plasma, SafeLight 3.2.12 and LM Studio Bionic 1.2.6+2. Gemma 4 models are not bundled with this project; they must be obtained and configured separately in LM Studio Bionic.
 
-Only the Linux desktop setup described above has been tested. Compatibility with other distributions, operating systems, SafeLight versions or AI models is not yet established. SafeLight 3.2.12 is the minimum version declared by the extension manifest.
+Only the two hardware and software combinations listed above have been tested. Compatibility with other computers, Linux distributions, operating systems, SafeLight versions or AI models is not established, and no guarantee can be given for untested combinations. SafeLight 3.2.12 is the minimum version declared by the extension manifest.
 
 ## Installation
 
