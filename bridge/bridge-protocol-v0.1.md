@@ -1,8 +1,8 @@
 # SafeLight Bionic — Bridge Protocol v0.1
 
 **Protocol version:** 0.1
-**Bridge / extension version:** 0.1.0
-**Status:** Implemented for the first experimental alpha
+**Bridge / extension version:** 0.2.0
+**Status:** Protocol envelope 0.1 retained; BASIC command added in the 0.2.0 development branch (runtime validation pending)
 
 ## 1. Purpose
 
@@ -13,6 +13,7 @@ Supported SafeLight commands:
 - `safelight.ping`
 - `safelight.preview_auto_tone`
 - `safelight.apply_auto_tone`
+- `safelight.basic.set_adjustments` — manual controls for the BASIC panel only
 
 The Bridge carries commands and structured results only. Photo files are not transmitted through the Bridge.
 
@@ -135,6 +136,35 @@ Constraints:
 - The preview plan has a lifetime of 60 minutes.
 - Preview plans are held in the extension's memory and are lost when the extension or SafeLight is restarted.
 
+### `safelight.basic.set_adjustments`
+
+Payload:
+
+```json
+{
+  "operation": "set",
+  "adjustments": {
+    "exposure": 1.0,
+    "contrast": 1.5,
+    "saturation": 2
+  }
+}
+```
+
+Purpose: set or relatively adjust controls in SafeLight's **BASIC** panel, on the one photograph currently open in the Develop module.
+
+Supported controls: `exposure`, `contrast`, `highlights`, `shadows`, `whites`, `blacks`, `texture`, `clarity`, `dehaze`, `vibrance` and `saturation`.
+
+- `operation: "set"` treats each supplied number as the target value. For example, Exposure +1 sets exposure to +1 EV; Contrast +1.5 sets contrast to 1.5.
+- `operation: "adjust"` adds the supplied values to the current values. Use it only when the user explicitly asks to increase or decrease a value by an amount.
+- A plus or minus sign by itself means a signed target value, not a relative adjustment.
+- Only supplied BASIC controls are changed. White Balance, Detail, Effects, HSL and all other panels are outside this tool's scope.
+- Exposure must remain between -5 and +5 EV. The other BASIC parameters must remain between -100 and +100.
+- Decimal values are preserved; the command does not round to the slider's UI step.
+- The complete request is validated before any values are written and is committed as one undoable SafeLight history step.
+- The command acts immediately on the single active Develop photo. It does not change other selected photos.
+
+Implementation status: added to the 0.2.0 development branch; end-to-end runtime testing in SafeLight is still required.
 ### `safelight.apply_auto_tone`
 
 Payload: `{"plan_id":"UUID"}`
@@ -168,14 +198,16 @@ Implemented and tested end to end:
 - `safelight.ping` works end to end.
 - `safelight.preview_auto_tone` returns a temporary preview plan.
 - `safelight.apply_auto_tone` applies a valid plan through SafeLight's non-destructive development API.
+- `safelight.basic.set_adjustments` addresses the BASIC panel only, on one active Develop photo; implementation is present in the 0.2.0 development branch and still needs runtime validation.
 
 The packaged Bridge installer was run successfully on the Dell test system. The updater and rollback logic passed separate isolated tests; a routine update on the regular Dell installation has not yet been validated.
 
 Not yet implemented:
 
-- Editing commands beyond Auto Tone.
+- Editing commands outside Auto Tone and the BASIC panel.
+- Batch application of manual BASIC adjustments.
 - A complete natural-language editing workflow.
 - A user-friendly configuration interface.
 - General cross-distribution compatibility validation.
 
-**Milestone:** local MCP-to-SafeLight communication and the Auto Tone preview/apply workflow have been demonstrated on both the ThinkPad and the Dell test systems.
+**Validated milestone:** local MCP-to-SafeLight communication and the Auto Tone preview/apply workflow have been demonstrated on both the ThinkPad and the Dell test systems. The BASIC-panel command is a separate 0.2.0 development feature and must not be considered validated until its runtime tests pass.
