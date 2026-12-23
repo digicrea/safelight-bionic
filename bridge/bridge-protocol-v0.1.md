@@ -1,8 +1,8 @@
 # SafeLight Bionic — Bridge Protocol v0.1
 
-**Protocol version:** 0.1
-**Bridge / extension version:** 0.2.0
-**Status:** Protocol envelope 0.1 retained; BASIC command added in the 0.2.0 development branch (runtime validation pending)
+**Protocol version:** 0.1  
+**Bridge / extension / MCP component version:** 0.2.0  
+**Status:** Implemented and tested; the protocol envelope remains at 0.1.
 
 ## 1. Purpose
 
@@ -76,21 +76,6 @@ A retrieved command is marked as delivered.
 
 The SafeLight extension posts the command result to the Bridge.
 
-Successful result example:
-
-```json
-{
-  "protocol_version": "0.1",
-  "request_id": "UUID",
-  "ok": true,
-  "result": {
-    "component": "safelight-extension",
-    "status": "online"
-  },
-  "error": null
-}
-```
-
 ### `GET /v1/commands/{request_id}/result`
 
 The MCP server retrieves the result.
@@ -120,12 +105,12 @@ The MCP server retrieves the result.
 
 ### `safelight.ping`
 
-Payload: `{}`
+Payload: `{}`  
 Purpose: verify that the SafeLight extension listener is reachable.
 
 ### `safelight.preview_auto_tone`
 
-Payload: `{}`
+Payload: `{}`  
 Purpose: calculate SafeLight Auto Tone values for the current photo selection. The extension creates a temporary preview plan. No adjustments are applied by the preview operation.
 
 Constraints:
@@ -135,6 +120,15 @@ Constraints:
 - The preview includes `exposure`, `contrast`, `highlights`, `shadows`, `whites` and `blacks` values.
 - The preview plan has a lifetime of 60 minutes.
 - Preview plans are held in the extension's memory and are lost when the extension or SafeLight is restarted.
+
+### `safelight.apply_auto_tone`
+
+Payload: `{"plan_id":"UUID"}`  
+Purpose: apply a previously generated and still-valid preview plan.
+
+Before applying, the extension validates the plan ID, its expiry, the current selection and the relevant edit state. If the selection or edit state changed, the operation is rejected and no changes are applied.
+
+The adjustments are saved as non-destructive SafeLight development settings and can be undone through SafeLight's editing history. The original RAW file is not modified by this operation.
 
 ### `safelight.basic.set_adjustments`
 
@@ -163,16 +157,9 @@ Supported controls: `exposure`, `contrast`, `highlights`, `shadows`, `whites`, `
 - Decimal values are preserved; the command does not round to the slider's UI step.
 - The complete request is validated before any values are written and is committed as one undoable SafeLight history step.
 - The command acts immediately on the single active Develop photo. It does not change other selected photos.
+- An empty adjustment set, unsupported control, non-finite value or out-of-range value is rejected before any parameter is written.
 
-Implementation status: added to the 0.2.0 development branch; end-to-end runtime testing in SafeLight is still required.
-### `safelight.apply_auto_tone`
-
-Payload: `{"plan_id":"UUID"}`
-Purpose: apply a previously generated and still-valid preview plan.
-
-Before applying, the extension validates the plan ID, its expiry, the current selection and the relevant edit state. If the selection or edit state changed, the operation is rejected and no changes are applied.
-
-The adjustments are saved as non-destructive SafeLight development settings and can be undone through SafeLight's editing history. The original RAW file is not modified by this operation.
+The MCP tool is named `safelight_basic_set_adjustments`.
 
 ## 7. Limits and local security
 
@@ -187,27 +174,29 @@ The adjustments are saved as non-destructive SafeLight development settings and 
 - MCP protocol traffic uses stdout; diagnostic logging uses stderr.
 - The command queue is held in memory. Pending commands are lost if the Bridge process restarts.
 
-## 8. Current implementation status
+## 8. Implementation and validation status
 
-Implemented and tested end to end:
+Implemented and tested end to end on the ThinkPad P16s Gen 4 with Kubuntu 26.04, SafeLight 3.2.12 and LM Studio Bionic 1.2.6+2:
 
-- Bionic starts the MCP server using stdio.
+- Bionic starts the MCP server using stdio and exposes seven tools.
 - The MCP server reaches the local Python HTTP Bridge.
 - The SafeLight extension polls the Bridge and executes allowed commands.
 - Results are returned to Bionic through the Bridge.
 - `safelight.ping` works end to end.
 - `safelight.preview_auto_tone` returns a temporary preview plan.
 - `safelight.apply_auto_tone` applies a valid plan through SafeLight's non-destructive development API.
-- `safelight.basic.set_adjustments` addresses the BASIC panel only, on one active Develop photo; implementation is present in the 0.2.0 development branch and still needs runtime validation.
+- `safelight.basic.set_adjustments` sets the BASIC controls on one active Develop photo, preserves decimal values, and supports successive manual value changes.
 
-The packaged Bridge installer was run successfully on the Dell test system. The updater and rollback logic passed separate isolated tests; a routine update on the regular Dell installation has not yet been validated.
+The BASIC test included a combined Exposure +1, Contrast +1.5 and Saturation +2 request, followed by successive Exposure settings of +4.5, +1.5 and +2.0. Auto Tone apply was also confirmed after the 0.2.0 update.
 
-Not yet implemented:
+The 0.1.0 Auto Tone workflow was previously tested on both the ThinkPad and the Dell Inspiron. The new BASIC command has not yet been tested on the Dell.
+
+Not implemented:
 
 - Editing commands outside Auto Tone and the BASIC panel.
 - Batch application of manual BASIC adjustments.
-- A complete natural-language editing workflow.
+- A complete natural-language editing workflow that is independent of model tool-selection behaviour.
 - A user-friendly configuration interface.
 - General cross-distribution compatibility validation.
 
-**Validated milestone:** local MCP-to-SafeLight communication and the Auto Tone preview/apply workflow have been demonstrated on both the ThinkPad and the Dell test systems. The BASIC-panel command is a separate 0.2.0 development feature and must not be considered validated until its runtime tests pass.
+The packaged Bridge installer was run successfully on the Dell test system. The updater and rollback logic passed separate isolated tests; a routine update on an existing regular installation has not yet been validated.
