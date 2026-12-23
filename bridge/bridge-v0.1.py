@@ -158,7 +158,7 @@ STORE = BridgeStore()
 
 
 class BridgeHandler(BaseHTTPRequestHandler):
-    server_version = "SafeLightBionicBridge/0.1.0"
+    server_version = "SafeLightBionicBridge/0.2.0"
     sys_version = ""
 
     def send_json(self, status, payload):
@@ -282,7 +282,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 )
 
             operation = payload.get("operation")
-            if operation not in {"set", "adjust"}:
+            if not isinstance(operation, str) or operation not in {"set", "adjust"}:
                 raise RequestProblem(
                     400, "INVALID_OPERATION",
                     "Operation must be 'set' or 'adjust'."
