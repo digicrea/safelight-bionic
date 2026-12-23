@@ -1,8 +1,8 @@
 # SafeLight Bionic — Bridge Protocol v0.1
 
-**Protocol version:** 0.1
-**Bridge / extension version:** 0.1.0
-**Status:** Implemented for the first experimental alpha
+**Protocol version:** 0.1  
+**Bridge / extension / MCP component version:** 0.2.0  
+**Status:** Implemented and tested; the protocol envelope remains at 0.1.
 
 ## 1. Purpose
 
@@ -13,6 +13,7 @@ Supported SafeLight commands:
 - `safelight.ping`
 - `safelight.preview_auto_tone`
 - `safelight.apply_auto_tone`
+- `safelight.basic.set_adjustments` — manual controls for the BASIC panel only
 
 The Bridge carries commands and structured results only. Photo files are not transmitted through the Bridge.
 
@@ -75,21 +76,6 @@ A retrieved command is marked as delivered.
 
 The SafeLight extension posts the command result to the Bridge.
 
-Successful result example:
-
-```json
-{
-  "protocol_version": "0.1",
-  "request_id": "UUID",
-  "ok": true,
-  "result": {
-    "component": "safelight-extension",
-    "status": "online"
-  },
-  "error": null
-}
-```
-
 ### `GET /v1/commands/{request_id}/result`
 
 The MCP server retrieves the result.
@@ -119,12 +105,12 @@ The MCP server retrieves the result.
 
 ### `safelight.ping`
 
-Payload: `{}`
+Payload: `{}`  
 Purpose: verify that the SafeLight extension listener is reachable.
 
 ### `safelight.preview_auto_tone`
 
-Payload: `{}`
+Payload: `{}`  
 Purpose: calculate SafeLight Auto Tone values for the current photo selection. The extension creates a temporary preview plan. No adjustments are applied by the preview operation.
 
 Constraints:
@@ -137,12 +123,43 @@ Constraints:
 
 ### `safelight.apply_auto_tone`
 
-Payload: `{"plan_id":"UUID"}`
+Payload: `{"plan_id":"UUID"}`  
 Purpose: apply a previously generated and still-valid preview plan.
 
 Before applying, the extension validates the plan ID, its expiry, the current selection and the relevant edit state. If the selection or edit state changed, the operation is rejected and no changes are applied.
 
 The adjustments are saved as non-destructive SafeLight development settings and can be undone through SafeLight's editing history. The original RAW file is not modified by this operation.
+
+### `safelight.basic.set_adjustments`
+
+Payload:
+
+```json
+{
+  "operation": "set",
+  "adjustments": {
+    "exposure": 1.0,
+    "contrast": 1.5,
+    "saturation": 2
+  }
+}
+```
+
+Purpose: set or relatively adjust controls in SafeLight's **BASIC** panel, on the one photograph currently open in the Develop module.
+
+Supported controls: `exposure`, `contrast`, `highlights`, `shadows`, `whites`, `blacks`, `texture`, `clarity`, `dehaze`, `vibrance` and `saturation`.
+
+- `operation: "set"` treats each supplied number as the target value. For example, Exposure +1 sets exposure to +1 EV; Contrast +1.5 sets contrast to 1.5.
+- `operation: "adjust"` adds the supplied values to the current values. Use it only when the user explicitly asks to increase or decrease a value by an amount.
+- A plus or minus sign by itself means a signed target value, not a relative adjustment.
+- Only supplied BASIC controls are changed. White Balance, Detail, Effects, HSL and all other panels are outside this tool's scope.
+- Exposure must remain between -5 and +5 EV. The other BASIC parameters must remain between -100 and +100.
+- Decimal values are preserved; the command does not round to the slider's UI step.
+- The complete request is validated before any values are written and is committed as one undoable SafeLight history step.
+- The command acts immediately on the single active Develop photo. It does not change other selected photos.
+- An empty adjustment set, unsupported control, non-finite value or out-of-range value is rejected before any parameter is written.
+
+The MCP tool is named `safelight_basic_set_adjustments`.
 
 ## 7. Limits and local security
 
@@ -157,25 +174,29 @@ The adjustments are saved as non-destructive SafeLight development settings and 
 - MCP protocol traffic uses stdout; diagnostic logging uses stderr.
 - The command queue is held in memory. Pending commands are lost if the Bridge process restarts.
 
-## 8. Current implementation status
+## 8. Implementation and validation status
 
-Implemented and tested end to end:
+Implemented and tested end to end on the ThinkPad P16s Gen 4 with Kubuntu 26.04, SafeLight 3.2.12 and LM Studio Bionic 1.2.6+2:
 
-- Bionic starts the MCP server using stdio.
+- Bionic starts the MCP server using stdio and exposes seven tools.
 - The MCP server reaches the local Python HTTP Bridge.
 - The SafeLight extension polls the Bridge and executes allowed commands.
 - Results are returned to Bionic through the Bridge.
 - `safelight.ping` works end to end.
 - `safelight.preview_auto_tone` returns a temporary preview plan.
 - `safelight.apply_auto_tone` applies a valid plan through SafeLight's non-destructive development API.
+- `safelight.basic.set_adjustments` sets the BASIC controls on one active Develop photo, preserves decimal values, and supports successive manual value changes.
 
-The packaged Bridge installer was run successfully on the Dell test system. The updater and rollback logic passed separate isolated tests; a routine update on the regular Dell installation has not yet been validated.
+The BASIC test included a combined Exposure +1, Contrast +1.5 and Saturation +2 request, followed by successive Exposure settings of +4.5, +1.5 and +2.0. Auto Tone apply was also confirmed after the 0.2.0 update.
 
-Not yet implemented:
+The 0.1.0 Auto Tone workflow was previously tested on both the ThinkPad and the Dell Inspiron. The new BASIC command has not yet been tested on the Dell.
 
-- Editing commands beyond Auto Tone.
-- A complete natural-language editing workflow.
+Not implemented:
+
+- Editing commands outside Auto Tone and the BASIC panel.
+- Batch application of manual BASIC adjustments.
+- A complete natural-language editing workflow that is independent of model tool-selection behaviour.
 - A user-friendly configuration interface.
 - General cross-distribution compatibility validation.
 
-**Milestone:** local MCP-to-SafeLight communication and the Auto Tone preview/apply workflow have been demonstrated on both the ThinkPad and the Dell test systems.
+The packaged Bridge installer was run successfully on the Dell test system. The updater and rollback logic passed separate isolated tests; a routine update on an existing regular installation has not yet been validated.

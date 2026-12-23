@@ -1,9 +1,10 @@
 # SafeLight Bionic — Linux Installation Guide
 
-**Alpha release:** 0.1.0-alpha.1  
-**Bridge / extension component version:** 0.1.0
+**Alpha release:** 0.2.0-alpha.1  
+**Bridge / extension component version:** 0.2.0  
+**MCP tools:** 7
 
-This guide describes a packaged installation of SafeLight Bionic on a Linux desktop. It is based on the successful installation on the Dell Inspiron 15 3520 running Kubuntu 26.04. A separate development setup was used on the ThinkPad P16s Gen 4.
+This guide describes a packaged installation of SafeLight Bionic on a Linux desktop. The 0.2.0 BASIC-panel workflow was tested on the ThinkPad P16s Gen 4 running Kubuntu 26.04. The first release's packaged Bridge installation and Auto Tone workflow were also tested on the Dell Inspiron 15 3520.
 
 ## 1. Requirements
 
@@ -14,7 +15,7 @@ This guide describes a packaged installation of SafeLight Bionic on a Linux desk
 - Internet access during Bridge installation so pip can install the pinned MCP dependency.
 - A local AI model that fits the computer's available memory. Models are not included in the SafeLight Bionic download.
 
-The extension manifest declares SafeLight 3.2.12 as its minimum application version. Only Kubuntu 26.04 / KDE Plasma has been tested for this alpha.
+The extension manifest declares SafeLight 3.2.12 as its minimum application version. Kubuntu 26.04 / KDE Plasma is the only Linux environment tested for this alpha.
 
 ## 2. Download the matching release packages
 
@@ -79,7 +80,7 @@ The plugin directory must contain these two files directly:
 ~/.config/safelight/plugins/com.marcrphoto.safelight-bionic/index.js
 ```
 
-Start SafeLight again. Open the **Develop** module and locate the **Bionic** panel. The panel is registered for the Develop module.
+Start SafeLight again. Open the **Develop** module and locate the **Bionic** panel.
 
 ## 5. Start the SafeLight Bridge Listener
 
@@ -93,15 +94,9 @@ The HTTP Bridge can be online while the SafeLight listener is stopped. Both are 
 
 ## 6. Configure LM Studio Bionic
 
-Add a custom MCP server in LM Studio Bionic.
+Add a custom MCP server in LM Studio Bionic. You may give the entry a display name such as **SafeLight Bionic Bridge v0.2**.
 
-Use the following values. Replace `/home/your-user` with the actual absolute home directory of your Linux account. Do not enter the angle brackets literally.
-
-**Name**
-
-```text
-SafeLight Bionic Bridge v0.1
-```
+Replace `/home/your-user` with the actual absolute home directory of your Linux account. Do not enter the angle brackets literally.
 
 **Command**
 
@@ -123,9 +118,9 @@ SafeLight Bionic Bridge v0.1
 
 The MCP server uses stdio. Do not add shell wrappers or redirect its standard output to a log file.
 
-After saving the configuration, connect the MCP server. LM Studio Bionic should report six tools available.
+After saving the configuration, connect the MCP server. LM Studio Bionic should report **seven tools**. In particular, check that `safelight_basic_set_adjustments` is listed.
 
-## 7. Verify the installation
+## 7. Verify the installation and Auto Tone
 
 First check the HTTP service from a terminal:
 
@@ -134,30 +129,52 @@ systemctl --user status safelight-bionic-bridge.service
 curl -fsS http://127.0.0.1:8766/status
 ```
 
-The HTTP response should report `status` as `online` and version `0.1.0`.
+The HTTP response should report `status` as `online` and version `0.2.0`.
 
-Then use the tools in Bionic in this order:
+Then use the tools in Bionic:
 
 1. `bridge_status` — confirms the HTTP Bridge responds.
 2. `safelight_ping` — confirms the Bridge can reach the SafeLight extension listener.
-3. Select one photograph in SafeLight and call `safelight_preview_auto_tone`.
-4. Review the returned values and the `plan_id`.
-5. Call `safelight_apply_auto_tone` using that exact `plan_id` when you are ready to apply the preview.
+3. Select one to ten photographs in SafeLight.
+4. Ask Bionic: **Apply Auto Tone to the current selection.**
+5. Bionic should request an Auto Tone preview and then apply the returned plan. Review the result in SafeLight.
 
-The first test should use one selected photograph. The extension supports up to ten photographs per Auto Tone batch.
+Auto Tone preview and apply are separate MCP operations. A model may perform both in response to one natural-language request. If it only returns a preview, ask it to apply that preview using its plan ID. Preview alone does not change the photographs.
 
-## 8. Model guidance from the tested systems
+## 8. Use manual BASIC-panel adjustments
 
-The AI model is selected and managed separately in LM Studio Bionic. LM Studio Bionic runs the local model and connects to the SafeLight Bridge through the custom MCP server configured in section 6. SafeLight Bionic does not bundle or install the model.
+Open one photograph in SafeLight's **Develop** module. The BASIC command operates on that one active photo; it does not apply manual adjustments to the other selected photographs.
+
+Example request:
+
+```text
+Set Exposure +1 EV, Contrast +1.5 and Saturation +2.
+```
+
+The MCP tool is `safelight_basic_set_adjustments`. It supports these BASIC controls only:
+
+- Exposure (-5 to +5 EV)
+- Contrast, Highlights, Shadows, Whites and Blacks (-100 to +100)
+- Texture, Clarity, Dehaze, Vibrance and Saturation (-100 to +100)
+
+A signed value is a target value. For example, `Exposure +1` means set exposure to +1 EV; it does not mean add 1 EV to the current value. For a relative change, say `increase Exposure by 1 EV` or `reduce Contrast by 5`.
+
+Only the controls named in the request are changed. Decimal values are preserved, including values such as `Contrast +1.5`. The complete request is validated before any values are written and is committed as one undoable SafeLight history step. White Balance, Detail, Effects, HSL and all other panels are outside this tool's scope.
+
+Some models may not select the tool from a broad natural-language request. If Bionic does not invoke it, include the exact tool name in your instruction: `Use safelight_basic_set_adjustments to set Exposure +1, Contrast +1.5 and Saturation +2.`
+
+## 9. Model guidance from the tested systems
+
+The AI model is selected and managed separately in LM Studio Bionic. SafeLight Bionic does not bundle or install the model.
 
 The tested configurations were:
 
-- **ThinkPad P16s Gen 4 with 62 GB RAM:** Gemma 4 E4B. This configuration completed the end-to-end workflow successfully.
-- **Dell Inspiron 15 3520 with 16 GB RAM:** Gemma 4 E2B Instruct, GGUF Q4_K_M (approximately 4.41 GB). The larger E4B model made the Dell unresponsive during testing, so E2B was selected and completed the workflow successfully.
+- **ThinkPad P16s Gen 4 with 62 GB RAM:** Gemma 4 E4B. The 0.2.0 Auto Tone and manual BASIC workflows were tested end to end.
+- **Dell Inspiron 15 3520 with 16 GB RAM:** Gemma 4 E2B Instruct, GGUF Q4_K_M (approximately 4.41 GB). The 0.1.0 Bridge, MCP and Auto Tone workflow was tested successfully. The new 0.2.0 BASIC command has not yet been tested on the Dell.
 
-These are tested examples, not universal hardware requirements or a guaranteed memory threshold. Model format, quantization and runtime settings can affect resource use. Only the two configurations listed in the project README have been tested; no compatibility or performance guarantee is made for untested computers or software combinations.
+These are tested examples, not universal hardware requirements or a guaranteed memory threshold. Model format, quantization and runtime settings can affect resource use.
 
-## 9. Service diagnostics
+## 10. Service diagnostics
 
 Check service status:
 
@@ -177,10 +194,12 @@ Check the local status endpoint:
 curl -fsS http://127.0.0.1:8766/status
 ```
 
-If the Bridge is online but Bionic commands time out, check that SafeLight is open, that the Bionic panel is visible in the **Develop** module, and that **Start Bridge Listener** is active.
+If Bionic commands time out, check that the HTTP Bridge is online, SafeLight is open, the Bionic panel is available in the **Develop** module, and **Start Bridge Listener** is active. During 0.2.0 testing, restarting the Bridge restored listening after one interruption; the cause has not yet been investigated.
 
-## 10. Scope of this alpha
+## 11. Updating an existing installation
 
-Version 0.1.0 provides status checks, ping, Auto Tone preview and Auto Tone apply. It does not yet provide general natural-language control of all SafeLight editing parameters.
+The release includes an updater for the Python Bridge, but a routine update of an existing regular installation has not yet been validated. The updater passed isolated update and rollback tests only. Treat it as experimental and retain a backup of the current installation before using it. The SafeLight extension must be replaced with the matching extension package from the same release.
 
-The Bridge updater has passed isolated tests for a successful update and a deliberately failed update with rollback. Updating an already installed regular user setup has not yet been validated as part of this alpha's documented workflow. For this reason, do not treat the updater as a routine end-user update mechanism yet.
+## 12. Scope of this alpha
+
+Version 0.2.0 provides Bridge status and ping, Auto Tone preview/apply, and manual BASIC-panel adjustments. Manual BASIC editing is limited to one active photo. Batch manual adjustments and controls for other SafeLight panels are not implemented.

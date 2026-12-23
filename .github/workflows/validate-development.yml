@@ -1,0 +1,43 @@
+name: Validate SafeLight Bionic development branch
+
+on:
+  push:
+    branches: ["feature/basic-adjustments-0.2.0"]
+  pull_request:
+    branches: ["main"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check Python syntax
+        run: python -m py_compile bridge/bridge-v0.1.py bridge/mcp-bridge-v0.1.py
+
+      - name: Test BASIC Bridge command validation
+        run: python -m unittest discover -s bridge/tests -v
+
+      - name: Check extension JavaScript syntax
+        run: node --check extension/safelight-bionic/index.js
+
+      - name: Validate release manifests
+        run: |
+          python -m json.tool safelight.json >/dev/null
+          python -m json.tool extension/safelight-bionic/safelight.json >/dev/null
+          test "$(python -c 'import json; print(json.load(open("safelight.json"))["version"])')" = "$(cat bridge/VERSION)"
+          test "$(python -c 'import json; print(json.load(open("extension/safelight-bionic/safelight.json"))["version"])')" = "$(cat bridge/VERSION)"

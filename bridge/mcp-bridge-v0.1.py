@@ -5,6 +5,7 @@ import urllib.error
 import urllib.request
 import uuid
 import time
+from typing import Literal
 from urllib.parse import urlunsplit
 
 from mcp.server import MCPServer
@@ -18,11 +19,20 @@ PROTOCOL = "0.1"
 
 mcp = MCPServer(
     "SafeLight Bionic Bridge",
-    version="0.1.0",
+    version="0.2.0",
     instructions=(
         "Interface to SafeLight through the local Bionic Bridge. "
-        "Preview Auto Tone before applying it. Applying requires "
-        "the plan ID returned by the preview."
+        "Preview Auto Tone before applying it; applying requires its preview plan ID. "
+        "For manual edits to SafeLight's BASIC panel, use only "
+        "safelight_basic_set_adjustments. This tool controls BASIC settings only: "
+        "exposure, contrast, highlights, shadows, whites, blacks, texture, clarity, "
+        "dehaze, vibrance and saturation. Do not use it for White Balance, Detail, "
+        "Effects, HSL or other panels. Supply only controls explicitly requested. "
+        "Use operation='set' for target values, including signed requests such as "
+        "'Exposure +1'. Use operation='adjust' only when the user explicitly asks "
+        "to increase or decrease a value by an amount. A plus or minus sign alone "
+        "means a target value. Commands affect only the single photo currently open "
+        "in SafeLight's Develop module."
     )
 )
 
@@ -239,6 +249,60 @@ def safelight_apply_auto_tone(
         timeout_ms
     )
 
+
+@mcp.tool()
+def safelight_basic_set_adjustments(
+    operation: Literal["set", "adjust"] = "set",
+    exposure: float | None = None,
+    contrast: float | None = None,
+    highlights: float | None = None,
+    shadows: float | None = None,
+    whites: float | None = None,
+    blacks: float | None = None,
+    texture: float | None = None,
+    clarity: float | None = None,
+    dehaze: float | None = None,
+    vibrance: float | None = None,
+    saturation: float | None = None,
+    timeout_ms: int = 60000
+) -> str:
+    """
+    Set or adjust controls in SafeLight's BASIC panel only, on the one photo
+    currently open in the Develop module.
+
+    Use operation='set' for target values. For example, Exposure +1 means
+    set exposure to +1 EV; Contrast +1.5 means set contrast to 1.5.
+    Use operation='adjust' only for an explicitly relative request such as
+    'increase Exposure by 1 EV'. Supply only the controls the user mentioned.
+    Decimal values are preserved. Other panels and unspecified controls are untouched.
+    All supplied values are committed as one undoable SafeLight history step.
+    """
+    values = {
+        "exposure": exposure,
+        "contrast": contrast,
+        "highlights": highlights,
+        "shadows": shadows,
+        "whites": whites,
+        "blacks": blacks,
+        "texture": texture,
+        "clarity": clarity,
+        "dehaze": dehaze,
+        "vibrance": vibrance,
+        "saturation": saturation
+    }
+    adjustments = {
+        key: value for key, value in values.items()
+        if value is not None
+    }
+
+    if not adjustments:
+        raise ValueError("Provide at least one BASIC panel adjustment.")
+
+    return run_command(
+        "safelight.basic.set_adjustments",
+        {"operation": operation, "adjustments": adjustments},
+        timeout_ms
+    )
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO)

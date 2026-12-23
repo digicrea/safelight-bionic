@@ -3,6 +3,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 import json
 import logging
+import math
 import os
 import re
 import threading
@@ -14,7 +15,7 @@ HOST = "127.0.0.1"
 PORT = int(os.environ.get("SAFELIGHT_BIONIC_BRIDGE_PORT", "8766"))
 if not 1 <= PORT <= 65535:
     raise ValueError("SAFELIGHT_BIONIC_BRIDGE_PORT must be between 1 and 65535.")
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 PROTOCOL = "0.1"
 MAX_BODY = 64 * 1024
 MAX_QUEUE = 10
@@ -157,7 +158,7 @@ STORE = BridgeStore()
 
 
 class BridgeHandler(BaseHTTPRequestHandler):
-    server_version = "SafeLightBionicBridge/0.1.0"
+    server_version = "SafeLightBionicBridge/0.2.0"
     sys_version = ""
 
     def send_json(self, status, payload):
@@ -245,7 +246,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
         allowed_commands = {
             "safelight.ping",
             "safelight.preview_auto_tone",
-            "safelight.apply_auto_tone"
+            "safelight.apply_auto_tone",
+            "safelight.basic.set_adjustments"
         }
 
         if command not in allowed_commands:
@@ -271,6 +273,52 @@ class BridgeHandler(BaseHTTPRequestHandler):
                     400, "INVALID_PAYLOAD",
                     f"{command} requires an empty payload."
                 )
+
+        elif command == "safelight.basic.set_adjustments":
+            if set(payload) != {"operation", "adjustments"}:
+                raise RequestProblem(
+                    400, "INVALID_PAYLOAD",
+                    "BASIC adjustments require operation and adjustments."
+                )
+
+            operation = payload.get("operation")
+            if not isinstance(operation, str) or operation not in {"set", "adjust"}:
+                raise RequestProblem(
+                    400, "INVALID_OPERATION",
+                    "Operation must be 'set' or 'adjust'."
+                )
+
+            adjustments = payload.get("adjustments")
+            allowed_parameters = {
+                "exposure", "contrast", "highlights", "shadows", "whites",
+                "blacks", "texture", "clarity", "dehaze", "vibrance",
+                "saturation"
+            }
+            if (
+                not isinstance(adjustments, dict)
+                or not 1 <= len(adjustments) <= 11
+                or not set(adjustments).issubset(allowed_parameters)
+            ):
+                raise RequestProblem(
+                    400, "INVALID_ADJUSTMENTS",
+                    "Provide one or more supported BASIC parameter values."
+                )
+
+            for key, value in adjustments.items():
+                if (
+                    isinstance(value, bool)
+                    or not isinstance(value, (int, float))
+                    or not math.isfinite(value)
+                ):
+                    raise RequestProblem(
+                        400, "INVALID_VALUE",
+                        f"{key} must be a finite number."
+                    )
+
+            payload = {
+                "operation": operation,
+                "adjustments": adjustments
+            }
 
         elif command == "safelight.apply_auto_tone":
             if set(payload) != {"plan_id"}:
@@ -529,7 +577,7 @@ if __name__ == "__main__":
         "Bionic Bridge v%s listening on %s:%s",
         VERSION, HOST, PORT
     )
-    logging.info("Allowed commands: safelight.ping, safelight.preview_auto_tone, safelight.apply_auto_tone")
+    logging.info("Allowed commands: ping, Auto Tone preview/apply, BASIC adjustments")
 
     try:
         server.serve_forever()

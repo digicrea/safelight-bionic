@@ -1,12 +1,13 @@
 # SafeLight Bionic — Documentation
 
-This directory contains the user and developer documentation for the experimental alpha.
+This directory contains the user, release and developer documentation.
 
 | Document | Purpose |
 |---|---|
-| [Installation Guide](INSTALLATION.md) | Packaged Linux installation, LM Studio Bionic MCP configuration and first verification. |
+| [Installation Guide](INSTALLATION.md) | Packaged Linux installation, LM Studio Bionic MCP configuration, first verification and BASIC-panel examples. |
 | [Operations Runbook](OPERATIONS-RUNBOOK.md) | Original isolated ThinkPad development environment and its operational procedures. |
-| [Release Notes](RELEASE-NOTES-0.1.0-alpha.1.md) | Scope, tested systems and known limitations of the first alpha. |
+| [Release Notes 0.2.0-alpha.1](RELEASE-NOTES-0.2.0-alpha.1.md) | New BASIC-panel control, validation performed, tested systems and known limitations. |
+| [Release Notes 0.1.0-alpha.1](RELEASE-NOTES-0.1.0-alpha.1.md) | Scope and validation of the first Auto Tone alpha. |
 | [Bridge Protocol](../bridge/bridge-protocol-v0.1.md) | Architecture, HTTP endpoints, message format and supported commands. |
 | [Bridge README](../bridge/README.md) | Bridge package, installer, updater and developer notes. |
 
