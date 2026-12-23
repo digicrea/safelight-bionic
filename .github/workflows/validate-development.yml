@@ -29,6 +29,9 @@ jobs:
       - name: Check Python syntax
         run: python -m py_compile bridge/bridge-v0.1.py bridge/mcp-bridge-v0.1.py
 
+      - name: Test BASIC Bridge command validation
+        run: python -m unittest discover -s bridge/tests -v
+
       - name: Check extension JavaScript syntax
         run: node --check extension/safelight-bionic/index.js
 
