@@ -1,9 +1,9 @@
 # SafeLight Bionic — Development Operations Runbook
 
-**Audience:** project developer
+**Audience:** project developer  
 **Purpose:** operate the original isolated SafeLight Bionic development setup on the ThinkPad P16s Gen 4.
 
-> This is the development runbook for the original ThinkPad test environment. It is not the packaged installation guide for testers. For a fresh installation, follow [INSTALLATION.md](INSTALLATION.md).
+> This is the development runbook for the original ThinkPad test environment. It is not the packaged end-user installation guide. For a fresh packaged installation, follow [INSTALLATION.md](INSTALLATION.md).
 
 ## 1. Development environment
 
@@ -37,13 +37,15 @@ The original development Bridge uses:
 
 - Host: `127.0.0.1`
 - Port: `8766`
-- Script: `Development/bridge/bridge-v0.1.py`
+- HTTP script: `Development/bridge/bridge-v0.1.py`
+- MCP script: `Development/bridge/mcp-bridge-v0.1.py`
 - Python: `Development/bridge/.venv/bin/python`
+- Component version for this branch: `0.2.0`
 
-Open the development Bridge directory:
+Open the development directory:
 
 ```bash
-cd "/data/Applications/SafeLight Bionic/Development/bridge"
+cd "/data/Applications/SafeLight Bionic/Development"
 ```
 
 Check whether the Bridge is already running:
@@ -52,12 +54,13 @@ Check whether the Bridge is already running:
 curl -fsS http://127.0.0.1:8766/status
 ```
 
-If it responds, do not start a second instance. If it is not running, start the development process:
+If it responds, do not start a second instance. If the port is free and the Bridge is stopped, start the development process:
 
 ```bash
-nohup .venv/bin/python bridge-v0.1.py > bridge-v0.1.log 2>&1 &
-echo $! > bridge-v0.1.pid
+nohup bridge/.venv/bin/python bridge/bridge-v0.1.py > bridge/bridge-v0.1.log 2>&1 & echo $! > bridge/bridge-v0.1.pid
 ```
+
+The status response should report version `0.2.0`.
 
 The packaged installation uses a separate path and a systemd user service. Do not mix the packaged service and this manually started development process on the same port.
 
@@ -65,20 +68,21 @@ The packaged installation uses a separate path and a systemd user service. Do no
 
 In the isolated SafeLight test application:
 
-1. Open **Developer Tools → Extensions → Dev**.
-2. Load the development directory:
+1. Click the **Extensions** icon in the SafeLight interface.
+2. Select **Dev** in the Extensions panel.
+3. Confirm that the development extension is loaded from:
    `/data/Applications/SafeLight Bionic/Development/extension/safelight-bionic/`
-3. Reload the extension after changing its code.
-4. Open the **Develop** module.
-5. Confirm the **Bionic** panel is visible.
-6. Click **Check Bridge** and confirm the Bridge reports online.
-7. Click **Start Bridge Listener** and confirm the listener reports **Listening**.
+4. Confirm the extension reports version **0.2.0** and status **LOADED**.
+5. Close the Extensions panel and open the **Develop** module.
+6. Confirm the **Bionic** panel is visible.
+7. Click **Check Bridge** and confirm the Bridge is online.
+8. Click **Start Bridge Listener** and confirm the listener reports **Listening**.
 
-The extension polls the HTTP Bridge on port 8766.
+The extension polls the HTTP Bridge on port 8766. The Bridge process and the SafeLight extension listener are separate; both must be active.
 
 ## 4. LM Studio Bionic MCP configuration
 
-The original development MCP entry uses:
+The development MCP server must use the development virtual environment and script, not the packaged installation under `~/.local/share`.
 
 **Command**
 
@@ -98,33 +102,27 @@ The original development MCP entry uses:
 /data/Applications/SafeLight Bionic/Development/bridge
 ```
 
-MCP uses stdio. Do not redirect its standard output to a log file.
+The MCP server reports version 0.2.0 and exposes seven tools. Confirm that `safelight_basic_set_adjustments` is present after connecting. The MCP server uses stdio; do not redirect its standard output to a log file.
 
 ## 5. Recommended test sequence
 
-1. Check the HTTP endpoint on port 8766.
+1. Check the HTTP endpoint on port 8766 and confirm version 0.2.0.
 2. Start the isolated SafeLight development AppImage.
-3. Load the development extension if it is not already loaded.
-4. In the Develop module, click **Check Bridge**.
-5. Click **Start Bridge Listener**.
-6. Start Bionic or reconnect the MCP server.
-7. Run `bridge_status`.
-8. Run `safelight_ping`.
-9. Select one photograph, request an Auto Tone preview, review the proposed values, then apply using the returned plan ID.
+3. In the Extensions panel, select **Dev** and confirm SafeLight Bionic 0.2.0 is loaded.
+4. In Develop, click **Check Bridge**, then **Start Bridge Listener**.
+5. Connect the development MCP server in LM Studio Bionic and confirm seven tools are available.
+6. Run `bridge_status` and `safelight_ping`.
+7. Apply Auto Tone to a test photo and confirm the existing preview/apply workflow still works.
+8. With one photo open in Develop, test a combined BASIC request such as `Exposure +1, Contrast +1.5, Saturation +2`.
+9. Confirm the requested values in SafeLight. Test successive changes to a value to confirm that repeated commands are applied.
 
 ## 6. Ports
 
 | Port | Function | Notes |
 |---|---|---|
 | 8765 | Earlier HTTP test server / legacy Connect-Test path | Not used by the current MCP command flow. |
-| 8766 | Active HTTP Bridge and SafeLight command listener | Current end-to-end development port. |
+| 8766 | Active HTTP Bridge and SafeLight command listener | Current end-to-end port. |
 | 8767 | Isolated Bridge package test | Not a complete SafeLight end-to-end test because the current extension uses port 8766. |
-
-Check listening sockets with:
-
-```bash
-ss -ltnp | grep -E ':8765|:8766|:8767'
-```
 
 ## 7. Stop and troubleshoot
 
@@ -133,11 +131,13 @@ Stop further commands in Bionic, stop the MCP server or close Bionic, stop the S
 The manually started development HTTP Bridge can remain running. To identify its process before stopping it:
 
 ```bash
-cd "/data/Applications/SafeLight Bionic/Development/bridge"
-cat bridge-v0.1.pid
-ps -p "$(cat bridge-v0.1.pid)" -o pid=,args=
+cd "/data/Applications/SafeLight Bionic/Development"
+cat bridge/bridge-v0.1.pid
+ps -p "$(cat bridge/bridge-v0.1.pid)" -o pid=,args=
 ```
 
 Only stop the process if the displayed command is the development `bridge-v0.1.py`. Do not use a stale PID without checking it.
 
-If Bionic cannot reach the Bridge, check the `/status` endpoint first, then confirm that the isolated SafeLight application is open and that **Start Bridge Listener** is active. If Bionic cannot see the MCP tools, check the configured Python interpreter, MCP script and working directory. Keep the existing development virtual environment intact while troubleshooting.
+If Bionic cannot reach the Bridge, check the `/status` endpoint first, then confirm that the isolated SafeLight application is open and **Start Bridge Listener** is active. If Bionic cannot see all seven MCP tools, check the configured Python interpreter, MCP script and working directory. Reconnect the MCP server after changing its configuration.
+
+During the 0.2.0 test session, the Bridge stopped listening once; restarting it restored communication. The cause is not yet known and is left for a later investigation.
