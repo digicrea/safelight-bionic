@@ -316,6 +316,7 @@ export function activate(api) {
     }
 
     const updates = {};
+    const changedKeys = [];
     for (const key of keys) {
       const spec = BASIC_ADJUSTMENT_RANGES[key];
       if (!spec) {
@@ -335,12 +336,24 @@ export function activate(api) {
         throw commandError("VALUE_OUT_OF_RANGE", spec.label + " must remain between " + spec.min + " and " + spec.max + spec.unit + ".");
       }
       updates[key] = value;
+      if (value !== current) changedKeys.push(key);
     }
 
-    // Validate every value before writing any value.
-    for (const [key, value] of Object.entries(updates)) state.setParam(key, value);
+    if (changedKeys.length === 0) {
+      return {
+        status: "unchanged",
+        panel: "BASIC",
+        operation,
+        photo_id: state.photoId,
+        adjustments: updates,
+        message: "The active photograph already has all requested BASIC values. No edit was created."
+      };
+    }
 
-    const detail = keys.map(key => {
+    // Validate every value before writing any value; commit them together.
+    for (const key of changedKeys) state.setParam(key, updates[key]);
+
+    const detail = changedKeys.map(key => {
       const spec = BASIC_ADJUSTMENT_RANGES[key];
       const value = updates[key];
       return spec.label + " " + (value > 0 ? "+" : "") + value + spec.unit;
@@ -352,8 +365,8 @@ export function activate(api) {
       panel: "BASIC",
       operation,
       photo_id: state.photoId,
-      adjustments: updates,
-      changed_parameter_count: keys.length,
+      adjustments: Object.fromEntries(changedKeys.map(key => [key, updates[key]])),
+      changed_parameter_count: changedKeys.length,
       undo: "All requested BASIC changes are saved as one SafeLight history step.",
       message: "BASIC adjustments applied to the active Develop photo."
     };
