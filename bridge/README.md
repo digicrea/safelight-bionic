@@ -1,6 +1,6 @@
 # SafeLight Bionic — Python Bridge
 
-The Python Bridge connects LM Studio Bionic, through an MCP stdio server, to the SafeLight extension's local HTTP command listener.
+The Python Bridge connects LM Studio Bionic, through an MCP stdio server, to the SafeLight extension's local HTTP command listener. The 0.2.0 development branch adds a command explicitly scoped to the SafeLight **BASIC** panel; it is not part of the published 0.1.0 alpha.
 
 ## Components
 
@@ -11,6 +11,14 @@ The Python Bridge connects LM Studio Bionic, through an MCP stdio server, to the
 - `update.sh` — versioned update with health check and rollback.
 
 Keep the Bridge and SafeLight extension from the same release. The Bridge accepts only the commands implemented by the matching extension.
+
+## BASIC panel command (0.2.0 development branch)
+
+The MCP tool `safelight_basic_set_adjustments` sends `safelight.basic.set_adjustments` to the SafeLight extension. It controls only the eleven BASIC-panel settings: Exposure, Contrast, Highlights, Shadows, Whites, Blacks, Texture, Clarity, Dehaze, Vibrance and Saturation.
+
+It applies to the single photo currently open in Develop. Only explicitly supplied values are changed; other panels and unspecified settings are left alone. Signed values are target values (`Contrast +1.5` sets Contrast to 1.5). Relative changes require an explicit instruction, mapped to `operation="adjust"`. Decimal values are preserved. One request creates one undoable SafeLight history step.
+
+This feature is on the `feature/basic-adjustments-0.2.0` development branch and still needs end-to-end testing in SafeLight. Do not use the published 0.1.0 release package expecting this tool.
 
 ## Packaged installation
 
