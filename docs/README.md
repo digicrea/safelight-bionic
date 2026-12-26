@@ -5,7 +5,7 @@ This directory contains the user, release and developer documentation.
 | Document | Purpose |
 |---|---|
 | [Installation Guide](INSTALLATION.md) | Packaged Linux installation, regular SafeLight extension install, optional Fono voice input, LM Studio Bionic MCP configuration, first verification and BASIC-panel examples. |
-| [Linux Voice Input](LINUX-VOICE.md) | Local Fono/Whisper setup, the regular SafeLight + LM Studio Bionic voice path, installation record and remaining integration work. |
+| [Linux Voice Input](LINUX-VOICE.md) | Local Fono/Whisper setup, tested KDE Plasma Wayland shortcut, recovery steps and troubleshooting record for the voice-assisted SafeLight Bionic workflow. |
 | [Operations Runbook](OPERATIONS-RUNBOOK.md) | Original isolated ThinkPad development environment and its operational procedures. |
 | [Release Notes 0.2.0-alpha.1](RELEASE-NOTES-0.2.0-alpha.1.md) | New BASIC-panel control, validation performed, tested systems and known limitations. |
 | [Release Notes 0.1.0-alpha.1](RELEASE-NOTES-0.1.0-alpha.1.md) | Scope and validation of the first Auto Tone alpha. |
