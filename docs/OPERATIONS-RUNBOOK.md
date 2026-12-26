@@ -141,3 +141,46 @@ Only stop the process if the displayed command is the development `bridge-v0.1.p
 If Bionic cannot reach the Bridge, check the `/status` endpoint first, then confirm that the isolated SafeLight application is open and **Start Bridge Listener** is active. If Bionic cannot see all seven MCP tools, check the configured Python interpreter, MCP script and working directory. Reconnect the MCP server after changing its configuration.
 
 During the 0.2.0 test session, the Bridge stopped listening once; restarting it restored communication. The cause is not yet known and is left for a later investigation.
+
+
+## 8. Follow-up hands-on validation — 2026-12-26
+
+The project maintainer subsequently tested the working 0.2.0 integration by giving LM Studio Bionic several editing instructions for a photograph open in SafeLight. The user reported that the tests were thorough and that the commands worked. This confirms practical operation of the current workflow on the primary test setup. The exact natural-language prompts from this additional session were not retained, so use the reproducible BASIC and Auto Tone cases in section 5 for repeatable regression checks.
+
+## 9. Troubleshooting decision path
+
+### Bionic cannot complete a command
+
+Check the components in order:
+
+1. HTTP Bridge: `curl -fsS http://127.0.0.1:8766/status`.
+2. SafeLight extension: confirm the Bionic panel is loaded in **Develop**.
+3. Listener: confirm **Start Bridge Listener** is active and reports **Listening**.
+4. MCP: reconnect the configured MCP server and confirm all seven tools are exposed.
+5. Model: if a broad request does not trigger the expected operation, name the MCP tool explicitly.
+
+### HTTP 410 / EXPIRED
+
+A 410 response means the request expired in the in-memory queue before a result was retrieved. It is not evidence that the requested SafeLight operation succeeded. Check that both Bridge and extension listener are responsive, then submit a fresh command.
+
+### Bridge process has stopped
+
+A Bridge interruption was observed during integration. Restarting it restored communication; a fresh ping then returned HTTP 200 with `ok: true`. The cause remains unknown.
+
+For the packaged service, use:
+
+```bash
+systemctl --user restart safelight-bionic-bridge.service
+systemctl --user status safelight-bionic-bridge.service
+curl -fsS http://127.0.0.1:8766/status
+```
+
+For the isolated development setup, first inspect the process and port. Do not launch another copy if port 8766 is already occupied, and do not mix the packaged systemd service with the manually started development Bridge.
+
+### BASIC target values versus relative changes
+
+A signed number is a target value (`Exposure +1` means set Exposure to +1 EV). Use explicit relative wording such as `increase Exposure by 1 EV` when the intention is to add to the current value. BASIC manual adjustments operate on the one photo currently open in Develop.
+
+### Fono is not part of the Bridge
+
+Fono's local transcription, hotkey and desktop text-injection behaviour are separate from the SafeLight Bionic MCP/Bridge chain. See [Linux Voice Input](LINUX-VOICE.md); do not troubleshoot a Fono hotkey by restarting or reinstalling the SafeLight extension.
