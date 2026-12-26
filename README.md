@@ -3,7 +3,7 @@
 **A local AI integration for the SafeLight photo editor.**
 
 > **Latest release: 0.2.0-alpha.1**
-> SafeLight Bionic is experimental software under active development. This release adds direct manual control of SafeLight's BASIC panel while retaining the existing Auto Tone workflow. It has been tested on two specific Intel-based Linux computers, but the new BASIC command has been tested end to end on the ThinkPad only. These tests do not establish compatibility with other hardware or software combinations. No compatibility or performance guarantee is made for untested systems.
+> SafeLight Bionic is an early alpha, but the 0.2.0 workflow is now functionally validated on the primary ThinkPad test system. Follow-up hands-on testing on 26 December 2026 confirmed that LM Studio Bionic could issue multiple editing instructions against a photo open in SafeLight and complete the tested workflow. The new BASIC command has been tested end to end on the ThinkPad only; the earlier Bridge/MCP/Auto Tone workflow was also tested on the Dell. These tests do not establish compatibility with other hardware or software combinations.
 
 ## What it does
 
@@ -106,3 +106,12 @@ The Bridge installer creates a dedicated Python environment and a systemd user s
 - Installation and operation have been tested on Kubuntu 26.04; other Linux distributions may require additional setup, in particular the Python `venv` module and a working systemd user session.
 
 See the [Bridge Protocol](bridge/bridge-protocol-v0.1.md) for the command and message specification, and the [documentation index](docs/README.md) for the other project documents.
+
+
+## Follow-up practical validation — 26 December 2026
+
+After the 0.2.0 integration and troubleshooting work, the project maintainer carried out a further hands-on test: LM Studio Bionic was given several editing instructions for a photograph open in SafeLight. The tested interaction completed successfully, confirming that the integrated Bionic → MCP → local Bridge → SafeLight extension → SafeLight editing path is usable for the tested commands on the primary ThinkPad setup.
+
+This is a practical confirmation of the current working 0.2.0 integration, not a claim of universal compatibility. The individual prompts and parameter values from this follow-up session were not recorded as a reproducible test matrix. The specific BASIC controls and validation cases already recorded above and in the 0.2.0 release notes remain the documented repeatable tests.
+
+For recovery and fault isolation, see the troubleshooting sections in the [Installation Guide](docs/INSTALLATION.md), [Operations Runbook](docs/OPERATIONS-RUNBOOK.md) and [Linux Voice Input guide](docs/LINUX-VOICE.md).
