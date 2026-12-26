@@ -80,6 +80,8 @@ The plugin directory must contain these two files directly:
 ~/.config/safelight/plugins/com.marcrphoto.safelight-bionic/index.js
 ```
 
+**Alternative: install from the regular SafeLight Extensions window.** Open **View → Extensions** (or press `Ctrl+Shift+X`) in the normal SafeLight application and enter `digicrea/safelight-bionic` as the repository source. This installs the repository's default branch. Use the matching release ZIP method above when you need to pin the extension to exactly the same release as the Bridge.
+
 Start SafeLight again. Open the **Develop** module and locate the **Bionic** panel.
 
 This is the regular SafeLight application and its normal extension directory. **A SafeLight development build, Developer Tools extension or dev-folder installation is not required.** The word *Develop* here refers to SafeLight's ordinary photo-editing module; it is not the developer environment.
