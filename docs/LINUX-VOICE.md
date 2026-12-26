@@ -1,6 +1,6 @@
 # Linux Voice Input for SafeLight Bionic
 
-**Status: installed on the ThinkPad; direct injection into LM Studio Bionic and end-to-end command submission still to be completed.**
+**Status: Fono's local speech-recognition pipeline is operational on the ThinkPad. KDE Wayland hotkey and text-injection behaviour required troubleshooting; the final Ctrl+Alt+B shortcut arrangement has not yet been independently re-verified in a fresh test. Automatic prompt submission remains unsupported.**
 
 This guide records the optional local voice-input route for the regular SafeLight Bionic installation. It is intended for Linux users whose microphone works but whose LM Studio Bionic voice-input runtime is unavailable or unsupported on their hardware.
 
@@ -42,18 +42,18 @@ The initial installation was performed on a Lenovo ThinkPad P16s Gen 4 running K
 |---|---|
 | Fono | v0.24.0, desktop mode, x86_64, CPU variant |
 | Installer | Official Fono installer |
-| Dictation hotkey | F7 |
+| Dictation hotkey | Originally F7; KDE custom shortcut is being moved to Ctrl+Alt+B to avoid a KDE navigation conflict |
 | Optional voice assistant hotkey | F8 |
 | Speech recognition | Local Whisper, `large-v3-turbo`, q8_0 |
 | Model file | `~/.cache/fono/models/whisper/ggml-large-v3-turbo-q8_0.bin` |
 | Transcript cleanup | Disabled (`polish=none`) |
 | Languages | Multilingual; OS locale detected English, French and Dutch |
-| Text injection | X11 / `xdotool` |
+| Desktop session / injection | KDE Plasma Wayland; Fono doctor selected `xdotool` (XTEST/XWayland path) |
 | Fono configuration | `~/.config/fono/config.toml` |
 | Fono history | `~/.local/share/fono/` |
 | Fono logs | `/var/log/fono.log` |
 
-The installer detected an X11 session and offered to install `xdotool`. This was accepted. It installed `xdotool` and `libxdo3` through the system package manager. Fono was installed at `/usr/local/bin/fono` and added to desktop autostart.
+Fono was installed at `/usr/local/bin/fono` and added to desktop autostart. The later `fono doctor` output for this ThinkPad reported a Wayland session (`wayland-0`), PipeWire audio and `xdotool` as the injector. Do not describe this current session as X11. Fono also reported the local Whisper, assistant and Supertonic TTS backends ready.
 
 ### Installation command
 
@@ -142,3 +142,42 @@ Do not mark the remaining items complete solely because Fono installed successfu
 - [Fono quickstart](https://github.com/bogdanr/fono/blob/main/docs/quickstart.md)
 - [Fono configuration](https://github.com/bogdanr/fono/blob/main/docs/configuration.md)
 - [Fono troubleshooting](https://github.com/bogdanr/fono/blob/main/docs/troubleshooting.md)
+
+
+## KDE Plasma Wayland troubleshooting record — 26 December 2026
+
+The ThinkPad's current desktop session is KDE Plasma on Wayland, not X11. The `fono doctor` report showed:
+
+- Fono v0.24.0, CPU build; local Whisper `large-v3-turbo` ready.
+- PipeWire audio input detected and the local assistant and Supertonic TTS backends ready.
+- Wayland session with the portal screen-capture backend active.
+- `xdotool` selected as the text injector.
+- No foreground window detected at the time of the diagnostic report.
+
+A Fono log entry recorded a completed Dutch transcription (`nl`, 71 characters), with roughly 9.9 seconds spent in STT and a 13 ms `xdotool` injection step. This confirms that the microphone/Whisper recognition pipeline ran and that Fono attempted text injection. It does not by itself prove that the transcript appeared in the intended Bionic input field. The log also contained a layer-shell configure/protocol warning and an `xdg-open` warning because `kfmclient` was not found; these were diagnostic warnings, not proof that Whisper failed.
+
+### Use a KDE custom shortcut for the toggle
+
+On this Wayland setup, a shortcut entered only in Fono's configuration was not sufficient to establish reliable global activation. A KDE custom shortcut was therefore created under **System Settings → Keyboard → Shortcuts → Commands**:
+
+- Name: `Fono Dictation`
+- Command: `fono toggle`
+- Shortcut: `Ctrl+Alt+B` (chosen to avoid the existing KDE **Add Bookmark** assignment on `Ctrl+B`).
+
+The exact shortcut assignment should be checked in KDE before relying on it. The screenshots from the setup showed that `Ctrl+B` was already assigned to **Add Bookmark**; choosing **Reassign** would remove that existing binding. Cancel the conflict and use a free combination instead.
+
+In Fono's own configuration, the dictation entry is under `[hotkeys]`. Keep the configured value consistent with the shortcut arrangement where applicable. The final Fono configuration value for Ctrl+Alt+B was not captured in the troubleshooting transcript, so do not assume it was saved merely because the KDE command was created.
+
+**Important:** `fono toggle` switches dictation recording on or off. It is the command for the KDE shortcut; it is not a daemon-start command. Do not repeatedly run it in a terminal as a way to start Fono. If Fono reports that its daemon is not running, start Fono normally (the CLI error itself recommends `fono`), then verify with:
+
+```bash
+fono use show
+```
+
+A healthy status reports the daemon running and the state `Idle` when no recording is active. During this session, the daemon was restored and `fono use show` confirmed it running and idle.
+
+### What is and is not confirmed
+
+The local speech-recognition pipeline completed a real transcription. The Fono injector attempted to type the result, but focus detection was reported as `none`; successful delivery into a native Wayland Bionic input field was not conclusively demonstrated by the diagnostic output alone. Keep the target chat field focused during a dictation test and verify that the text actually appears before submitting it.
+
+Fono is an optional desktop dictation helper. It does not form part of the SafeLight Bionic MCP/Bridge installation, and its hotkey troubleshooting does not change the status of the photo-editing integration.
