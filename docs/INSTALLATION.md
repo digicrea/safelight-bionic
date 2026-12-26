@@ -82,6 +82,24 @@ The plugin directory must contain these two files directly:
 
 Start SafeLight again. Open the **Develop** module and locate the **Bionic** panel.
 
+This is the regular SafeLight application and its normal extension directory. **A SafeLight development build, Developer Tools extension or dev-folder installation is not required.** The word *Develop* here refers to SafeLight's ordinary photo-editing module; it is not the developer environment.
+
+### Optional: local Linux voice input with Fono
+
+Fono is an independent Linux desktop dictation helper. It uses local Whisper to turn speech into text and types that text into the currently focused application. It does not replace the LM Studio Bionic model, MCP server, Bridge or SafeLight extension.
+
+For the ThinkPad setup and first-run selections, see the [Linux Voice Input guide](LINUX-VOICE.md). The basic installation is:
+
+```bash
+curl -fsSL https://fono.page/install | sh
+```
+
+Choose **This computer**, **No** for English-only dictation, **Turbo** for the multilingual speech model, **Skip polish**, and **No** for adding a cloud API key. Fono's optional F8 voice assistant can remain enabled; F7 dictation is the part used for Bionic input.
+
+To dictate, focus the chat input in **LM Studio Bionic**, press F7, speak, then press F7 again to stop. Fono inserts the transcript at the active cursor. Submit the prompt in LM Studio Bionic. Automatic submission is not yet implemented.
+
+This voice component is optional and system-level. It works alongside the ordinary SafeLight installation; it is not installed into SafeLight's dev folder. Other Linux desktops may use a different Fono injection backend. Run `fono doctor` for the backend selected on that computer.
+
 ## 5. Start the SafeLight Bridge Listener
 
 In the Bionic panel:
