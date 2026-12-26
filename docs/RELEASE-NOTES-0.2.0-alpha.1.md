@@ -74,3 +74,20 @@ A further status check was performed using the installed SafeLight Bionic 0.2.0 
 ## Previous release
 
 See [0.1.0-alpha.1](RELEASE-NOTES-0.1.0-alpha.1.md) for the original Auto Tone, Bridge and MCP validation.
+
+
+## Follow-up practical validation — 2026-12-26
+
+After the earlier component and end-to-end checks, the project maintainer performed a further hands-on test of the integrated application. Several editing instructions were given to LM Studio Bionic for a photograph open in SafeLight. The user reported that the testing was thorough and that the commands worked, confirming the current 0.2.0 integration as a usable working version for the tested ThinkPad setup.
+
+This follow-up confirms practical use of the Bionic-to-SafeLight workflow beyond the earlier individual BASIC and Auto Tone test cases. The exact prompts and per-command parameter values from this additional session were not recorded, so they are not presented here as a reproducible test matrix.
+
+### Troubleshooting consolidated from the integration
+
+- **Bridge online, listener unavailable:** the Bridge HTTP service and the SafeLight extension listener are separate. Both must be running; check the Bridge status and the Bionic panel's listener state independently.
+- **HTTP 410 / EXPIRED:** the queued request expired before a result was returned. Submit a new request after checking the Bridge and listener; an expired request is not a successful operation.
+- **Bridge stopped:** a manual restart restored service during the earlier integration check. A subsequent fresh ping returned HTTP 200 with `ok: true`. The original cause remains unknown.
+- **Tool not selected by the model:** a broad prompt may not cause the model to call the intended MCP tool. Naming `safelight_basic_set_adjustments` explicitly was the established workaround.
+- **Fono / KDE Wayland:** local Whisper transcription was confirmed, but the Fono text-injection path and global shortcut needed separate troubleshooting. Fono's `fono toggle` is a recording toggle, not a daemon-start command. The optional details are in [Linux Voice Input](LINUX-VOICE.md).
+
+The project is therefore considered functionally working for the tested 0.2.0 setup. This does not remove the documented alpha limitations, the uninvestigated Bridge lifecycle interruption, or the lack of 0.2.0 BASIC validation on the Dell.
