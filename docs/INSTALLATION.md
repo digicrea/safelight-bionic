@@ -98,7 +98,7 @@ curl -fsSL https://fono.page/install | sh
 
 Choose **This computer**, **No** for English-only dictation, **Turbo** for the multilingual speech model, **Skip polish**, and **No** for adding a cloud API key. Fono's optional F8 voice assistant can remain enabled; F7 dictation is the part used for Bionic input.
 
-To dictate, focus the chat input in **LM Studio Bionic**, press F7, speak, then press F7 again to stop. Fono inserts the transcript at the active cursor. Submit the prompt in LM Studio Bionic. Automatic submission is not yet implemented.
+To dictate, focus the chat input in **LM Studio Bionic**, activate Fono with its configured hotkey, speak, then activate it again to stop. Fono inserts the transcript at the active cursor. Submit the prompt in LM Studio Bionic. Automatic submission is not yet implemented. The ThinkPad's original F7 binding was replaced during KDE Wayland troubleshooting; consult the [Linux Voice Input guide](LINUX-VOICE.md) for the current KDE custom-shortcut procedure and its limitations.
 
 This voice component is optional and system-level. It works alongside the ordinary SafeLight installation; it is not installed into SafeLight's dev folder. Other Linux desktops may use a different Fono injection backend. Run `fono doctor` for the backend selected on that computer.
 
@@ -223,3 +223,43 @@ The release includes an updater for the Python Bridge, but a routine update of a
 ## 12. Scope of this alpha
 
 Version 0.2.0 provides Bridge status and ping, Auto Tone preview/apply, and manual BASIC-panel adjustments. Manual BASIC editing is limited to one active photo. Batch manual adjustments and controls for other SafeLight panels are not implemented.
+
+
+## 13. Troubleshooting notes from the 0.2.0 integration
+
+### Bridge is online but Bionic commands do not complete
+
+The HTTP Bridge and the SafeLight extension listener are separate components. Check both:
+
+1. Run `systemctl --user status safelight-bionic-bridge.service` and confirm the HTTP service is active.
+2. Run `curl -fsS http://127.0.0.1:8766/status` and confirm version `0.2.0`.
+3. Open SafeLight, go to **Develop → Bionic**, click **Check Bridge**, then make sure **Start Bridge Listener** is active and reports **Listening**.
+4. In LM Studio Bionic, reconnect the MCP server if its seven tools are not available.
+
+A successful Bridge status response alone does not prove that the SafeLight listener is running.
+
+### A command returns HTTP 410 / EXPIRED
+
+HTTP 410 means the queued command expired before a result was returned. It is not a successful ping or editing operation. Check that the Bridge and SafeLight listener are both responsive, then submit a fresh command. Do not treat a stale request ID as reusable.
+
+### The Bridge has stopped
+
+One interruption was observed during integration testing. Restarting the Bridge restored communication, and a subsequent fresh `safelight_ping` returned HTTP 200 with `ok: true`. The cause of the interruption was not established.
+
+For the packaged installation, restart the user service with:
+
+```bash
+systemctl --user restart safelight-bionic-bridge.service
+systemctl --user status safelight-bionic-bridge.service
+curl -fsS http://127.0.0.1:8766/status
+```
+
+Do not start a second manually launched Bridge on the same port while the packaged service is running.
+
+### Bionic does not select the intended editing tool
+
+The MCP server can expose the tool correctly while the language model fails to select it from a broad natural-language request. Include the exact tool name in the instruction when needed, for example `safelight_basic_set_adjustments`. This is a model/tool-selection issue, not evidence that the MCP tool is missing.
+
+### BASIC values behave differently from the wording
+
+A signed number is a target value: `Exposure +1` sets Exposure to +1 EV. To request a relative change, use explicit wording such as `increase Exposure by 1 EV`. Manual BASIC commands affect the one photo open in Develop, not every selected photo.
