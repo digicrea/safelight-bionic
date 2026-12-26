@@ -91,7 +91,7 @@ See the [Linux Installation Guide](docs/INSTALLATION.md). It covers the packaged
 
 The Bridge installer creates a dedicated Python environment and a systemd user service. It does not require `sudo`. The SafeLight extension is installed separately into the user's SafeLight plugin directory. Bionic then needs a custom MCP server entry pointing to the installed Bridge paths.
 
-**Optional Linux voice input:** Fono provides local Whisper dictation into the focused LM Studio Bionic chat field. It is a system-level desktop helper, not a SafeLight development dependency. See the [Linux Voice Input guide](docs/LINUX-VOICE.md). Direct text injection and automatic prompt submission are still being integrated and must not yet be treated as a finished feature.
+**Optional Linux voice input:** Fono v0.24.0 provides local Whisper dictation into the focused LM Studio Bionic chat field. The Fono + Bionic + SafeLight workflow has been tested successfully on the primary ThinkPad running Kubuntu 26.04 / KDE Plasma Wayland, including multiple editing instructions against an open photograph. Fono remains an optional system-level desktop helper, not a SafeLight development dependency. See the [Linux Voice Input guide](docs/LINUX-VOICE.md) for the tested KDE shortcut and troubleshooting record. Automatic prompt submission is not confirmed; review and submit the recognised text in Bionic.
 
 ## Known limitations
 
@@ -101,7 +101,7 @@ The Bridge installer creates a dedicated Python environment and a systemd user s
 - The extension must be open in SafeLight and its **Start Bridge Listener** control must be active before commands can be executed.
 - The default Bridge port is `8766`; the SafeLight extension currently uses this port.
 - During a 23 December 2026 integration check, the Bridge stopped listening once. After a manual restart, a fresh `safelight_ping` completed successfully with HTTP 200. An earlier ping returned HTTP 410 because its command had expired. The cause of the Bridge stop was not identified and is not addressed in this release.
-- LM Studio Bionic's built-in voice input was not validated on the tested Intel Linux systems and is not a supported feature of this alpha. The separate Fono dictation route is documented, but its direct integration with the LM Studio Bionic input field remains to be completed.
+- LM Studio Bionic's built-in voice input was not validated on the tested Intel Linux systems and is not a supported feature of this alpha. The separate Fono dictation route has been tested successfully on the primary ThinkPad; see [Linux Voice Input](docs/LINUX-VOICE.md).
 - The packaged updater passed isolated update and rollback tests. Updating an existing regular installation has not yet been validated as a routine end-user procedure.
 - Installation and operation have been tested on Kubuntu 26.04; other Linux distributions may require additional setup, in particular the Python `venv` module and a working systemd user session.
 
